@@ -4,7 +4,7 @@ Collection de scripts Netscript/JavaScript pour automatiser une partie de la pro
 
 Le projet contient des automatismes pour l'exploitation des serveurs, l'achat de machines privées, les contrats de programmation, le Hacknet, le partage de RAM et la gestion des serveurs cloud.
 
-### Note sur l'IA
+### A propos de l'utilisation de l'IA
 
 C'est principalement codé avec de l'IA.
 
@@ -40,6 +40,10 @@ ps
 
 ```text
 run /js/mcp.js [nombre_cibles]
+```
+
+ou
+```text
 run /js/auto-hwgw.js [nombre_cibles]
 ```
 
@@ -142,8 +146,30 @@ src/
 │   └── archives/           # Anciennes expérimentations
 └── cloud/                  # Scripts de gestion cloud
 ```
+## Note
+
+Les chemins commençant par `/js/` sont des chemins Netscript absolus ; ils doivent correspondre aux emplacements visibles depuis Bitburner, pas aux chemins locaux du dépôt.
+
 
 ## Développement
+
+### Prérequis
+
+- Bitburner
+- [Bitburner VS Code Sync](https://github.com/bitburner-official/bitburner-vscode-sync) ou un autre moyen de copier les fichiers dans le dossier `src/` de Bitburner
+- VS Code (recommandé)
+- Port de synchronisation : `12525` (au choix)
+- Répertoire synchronisé : `src/`
+
+### Installation
+
+1. Installer Bitburner VS Code Sync dans VS Code.
+2. Activer la connexion sur le port `12526` dans Bitburner.
+3. Synchroniser le contenu du dossier `src/` du dépôt vers Bitburner.
+4. Vérifier que les scripts sont disponibles sous les chemins `/js/...` et `/cloud/...`.
+
+Le projet utilise `NetscriptDefinitions.d.ts` et `NetscriptGlobals.d.ts` pour fournir l'autocomplétion et la vérification JavaScript dans VS Code.
+
 
 VS Code utilise les fichiers `tsconfig.json`, `NetscriptDefinitions.d.ts` et `NetscriptGlobals.d.ts` pour analyser les scripts JavaScript.
 
@@ -152,5 +178,3 @@ Pour vérifier les types, lancer à la racine du projet :
 ```bash
 npx tsc --noEmit
 ```
-
-Les chemins commençant par `/js/` sont des chemins Netscript absolus ; ils doivent correspondre aux emplacements visibles depuis Bitburner, pas aux chemins locaux du dépôt.
