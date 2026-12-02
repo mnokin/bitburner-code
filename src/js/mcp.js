@@ -36,14 +36,22 @@ export async function main(ns) {
    */
   function getTopTargets(rootedServers) {
     const myHack = ns.getHackingLevel();
-    const maxReqHack = Math.max(1, Math.floor(myHack * 0.6));
+    // On peut monter à 0.75 ou 0.80 si on intègre le temps dans le score
+    const maxReqHack = Math.max(1, Math.floor(myHack * 0.75));
 
     return rootedServers
       .filter(s => ns.getServerMaxMoney(s) > 0 && ns.getServerRequiredHackingLevel(s) <= maxReqHack)
-      .map(s => /** @type {TargetScore} */({
-        name: s,
-        score: ns.getServerMaxMoney(s) / ns.getServerMinSecurityLevel(s)
-      }))
+      .map(s => {
+        const maxMoney = ns.getServerMaxMoney(s);
+        const minSec = ns.getServerMinSecurityLevel(s);
+        const weakenTime = ns.getWeakenTime(s);
+        const hackChance = ns.hackAnalyzeChance(s);
+
+        // Score = (Argent max / Sécurité min) * Chance de succès / Temps de Weaken
+        const score = ((maxMoney / minSec) * hackChance) / weakenTime;
+
+        return { name: s, score: score };
+      })
       .sort((a, b) => b.score - a.score)
       .slice(0, MAX_TARGETS)
       .map(t => t.name);
@@ -53,11 +61,28 @@ export async function main(ns) {
     let threadsRemaining = totalThreadsNeeded;
     let threadsLaunched = 0;
 
-    for (const server of ramServers) {
+    const isHack = script.includes("hack.js");
+
+    // Helper pour connaître la RAM libre réelle d'un serveur
+    const getFreeRam = (s) => {
+      const reserve = s === "home" ? 32 : 0;
+      return Math.max(0, ns.getServerMaxRam(s) - ns.getServerUsedRam(s) - reserve);
+    };
+
+    // Tri intelligent des serveurs
+    const sortedServers = [...ramServers].sort((a, b) => {
+      if (a === "home") return isHack ? 1 : -1; // home en dernier pour hack, en premier pour grow/weaken
+      if (b === "home") return isHack ? -1 : 1;
+
+      // Pour hack : du plus petit au plus grand (bouche les trous de RAM)
+      // Pour grow/weaken : du plus grand au plus petit (évite la fragmentation)
+      return isHack ? getFreeRam(a) - getFreeRam(b) : getFreeRam(b) - getFreeRam(a);
+    });
+
+    for (const server of sortedServers) {
       if (threadsRemaining <= 0) break;
 
-      const reserve = server === "home" ? 32 : 0;
-      const freeRam = ns.getServerMaxRam(server) - ns.getServerUsedRam(server) - reserve;
+      const freeRam = getFreeRam(server);
       const possibleThreads = Math.floor(freeRam / 1.75);
 
       if (possibleThreads > 0) {
@@ -92,23 +117,41 @@ export async function main(ns) {
       const status = targetStatus.get(target);
       if (status && status.end > now) continue;
 
-      const moneyThresh = ns.getServerMaxMoney(target) * 0.85;
-      const securityThresh = ns.getServerMinSecurityLevel(target) + 2;
+      const maxMoney = ns.getServerMaxMoney(target);
+      const curMoney = ns.getServerMoneyAvailable(target);
+      const minSec = ns.getServerMinSecurityLevel(target);
+      const curSec = ns.getServerSecurityLevel(target);
 
-      if (ns.getServerSecurityLevel(target) > securityThresh) {
+      const moneyThresh = maxMoney * 0.85;
+      const securityThresh = minSec + 2;
+
+      if (curSec > securityThresh) {
+        // 1. WEAKEN : Calcul exact des threads pour revenir à minSec
+        const secDiff = curSec - minSec;
+        const weakenEffect = ns.weakenAnalyze(1); // Réduction par thread (généralement 0.05)
+        const idealWeakenThreads = Math.ceil(secDiff / weakenEffect);
+        const threadsToUse = Math.min(maxThreadsPerTarget, Math.max(1, idealWeakenThreads));
+
         const duration = ns.getWeakenTime(target);
-        const launched = distributeThreads("/js/actions/weaken.js", maxThreadsPerTarget, target, ramServers);
+        const launched = distributeThreads("/js/actions/weaken.js", threadsToUse, target, ramServers);
         targetStatus.set(target, { end: now + duration + 200, action: "WEAKEN", threads: launched });
 
-      } else if (ns.getServerMoneyAvailable(target) < moneyThresh) {
+      } else if (curMoney < moneyThresh) {
+        // 2. GROW : Calcul exact des threads pour atteindre 100% de maxMoney
+        const growMultiplier = maxMoney / Math.max(1, curMoney); // Évite la division par 0
+        const idealGrowThreads = Math.ceil(ns.growthAnalyze(target, growMultiplier));
+        const threadsToUse = Math.min(maxThreadsPerTarget, Math.max(1, idealGrowThreads));
+
         const duration = ns.getGrowTime(target);
-        const launched = distributeThreads("/js/actions/grow.js", maxThreadsPerTarget, target, ramServers);
+        const launched = distributeThreads("/js/actions/grow.js", threadsToUse, target, ramServers);
         targetStatus.set(target, { end: now + duration + 200, action: "GROW  ", threads: launched });
 
       } else {
+        // 3. HACK : Ton calcul existant (déjà bien optimisé !)
         const hackPercent = ns.hackAnalyze(target);
         const idealHackThreads = Math.max(1, Math.floor(0.25 / hackPercent));
         const threadsToUse = Math.min(maxThreadsPerTarget, idealHackThreads);
+
         const duration = ns.getHackTime(target);
         const launched = distributeThreads("/js/actions/hack.js", threadsToUse, target, ramServers);
         targetStatus.set(target, { end: now + duration + 200, action: "HACK  ", threads: launched });
