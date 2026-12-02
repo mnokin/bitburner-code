@@ -1,76 +1,76 @@
-# Bitburner Automation
+# Bitburner Code Automation
 
-Collection de scripts Netscript/JavaScript pour automatiser une partie de la progression dans [Bitburner](https://bitburner-official.github.io/).
+A collection of Netscript/JavaScript scripts for automating part of the progression in [Bitburner](https://bitburner-official.github.io/).
 
-Le projet contient des automatismes pour l'exploitation des serveurs, l'achat de machines privées, les contrats de programmation, le Hacknet, le partage de RAM et la gestion des serveurs cloud.
+The project includes automation for exploiting servers, purchasing private servers, programming contracts, Hacknet, RAM sharing, and cloud server management.
 
-### A propos de l'utilisation de l'IA
+## About AI usage
 
-C'est principalement codé avec de l'IA.
+This project was primarily coded with AI.
 
-## Démarrage rapide
+## Quick start
 
-Depuis le terminal de Bitburner, lancer le script d'amorçage :
+From the Bitburner terminal, run the bootstrap script:
 
 ```text
 run /js/boot.js
 ```
 
-`boot.js` lance automatiquement :
+`boot.js` automatically launches:
 
 - `/js/auto-cloud.js`
 - `/js/auto-contracts.js`
 - `/js/mcp.js`
 
-Pour arrêter un script permanent, utiliser :
+To stop a persistent script, use:
 
 ```text
 kill <pid>
 ```
 
-La liste des scripts actifs est accessible avec :
+The list of active scripts is available with:
 
 ```text
 ps
 ```
 
-## Automatisation principale
+## Main automation
 
-### Gestionnaire HWGW
+### HWGW manager
 
 ```text
-run /js/mcp.js [nombre_cibles]
+run /js/mcp.js [number_of_targets]
 ```
 
-ou
+or
 ```text
-run /js/auto-hwgw.js [nombre_cibles]
+run /js/auto-hwgw.js [number_of_targets]
 ```
 
-Le gestionnaire sélectionne jusqu'à `nombre_cibles` serveurs accessibles, prépare leurs niveaux d'argent et de sécurité, puis distribue les actions `hack`, `grow` et `weaken` sur les serveurs possédant suffisamment de RAM. La valeur par défaut est `5`.
+The manager selects up to `number_of_targets` accessible servers, prepares their money and security levels, then distributes `hack`, `grow`, and `weaken` actions across servers with sufficient RAM. The default value is `5`.
 
-Les scripts workers sont situés dans :
+The worker scripts are located in:
 
 - `/js/actions/`
 - `/js/hwgw/`
 
-### Obtention du root
+### Obtaining root access
 
 ```text
 run /js/auto-root.js
 ```
 
-Le script parcourt le réseau, ouvre les ports disponibles avec les fichiers `.exe` présents sur `home`, obtient l'accès root et affiche les commandes nécessaires pour installer les backdoors des serveurs liés aux factions.
+The script scans the network, opens available ports using the `.exe` files present on `home`, obtains root access, and displays the commands needed to install backdoors on servers associated with factions.
 
-### Serveurs privés
+### Private servers
 
 ```text
 run /js/auto-cloud.js
 ```
 
-Achète automatiquement des serveurs privés de 8 Go jusqu'à atteindre la limite autorisée par Bitburner. Le coût d'un serveur est vérifié avant chaque achat.
+Automatically purchases 8 GB private servers until the limit allowed by Bitburner is reached. The cost of a server is checked before each purchase.
 
-Les scripts sous `/cloud/` sont des utilitaires expérimentaux ou spécifiques à une gestion particulière des serveurs cloud :
+The scripts under `/cloud/` are experimental utilities or utilities for specific cloud server management scenarios:
 
 ```text
 run /cloud/build.js
@@ -85,95 +85,95 @@ run /cloud/info.js
 run /js/auto-hacknet.js
 ```
 
-Achète des nodes Hacknet et améliore le niveau, la RAM et les cœurs. Le budget maximal est limité à 2 % du cash disponible sur `home`.
+Purchases Hacknet nodes and improves their level, RAM, and cores. The maximum budget is limited to 2% of the cash available on `home`.
 
-Plafonds actuels :
+Current limits:
 
 - 12 nodes
-- Niveau 100
-- 16 Go de RAM par node
-- 4 cœurs par node
+- Level 100
+- 16 GB of RAM per node
+- 4 cores per node
 
-### Partage de RAM
+### RAM sharing
 
-Démarrer :
+Start:
 
 ```text
 run /js/auto-share.js
 ```
 
-Arrêter :
+Stop:
 
 ```text
 run /js/auto-share.js stop
 ```
 
-Le mode démarrage utilise la RAM disponible sur les serveurs avec accès root, sauf `home`, tout en conservant une réserve de 32 Go sur `home`. Le mode arrêt tue uniquement les instances de `share.js`.
+Start mode uses available RAM on servers with root access, except `home`, while reserving 32 GB on `home`. Stop mode kills only instances of `share.js`.
 
-### Contrats de programmation
+### Coding contracts
 
 ```text
 run /js/auto-contracts.js
 ```
 
-Scanne les serveurs toutes les 10 minutes et tente de résoudre les contrats connus avec `/js/contracts/solvers.js`. Les types non pris en charge sont signalés dans le terminal.
+Scans servers every 10 minutes and attempts to solve known contracts with `/js/contracts/solvers.js`. Unsupported types are reported in the terminal.
 
-### Informations
+### Information
 
-Afficher les informations monétaires et de sécurité d'un serveur :
+Display the money and security information for a server:
 
 ```text
 run /js/info.js joesguns
 ```
 
-## Structure du projet
+## Project structure
 
 ```text
 src/
 ├── js/
-│   ├── boot.js             # Point d'entrée automatique
-│   ├── mcp.js              # Gestionnaire d'actions HWGW
-│   ├── auto-hwgw.js        # Gestionnaire HWGW avec batching
-│   ├── auto-root.js        # Obtention automatique du root
-│   ├── auto-cloud.js       # Achat de serveurs privés
-│   ├── auto-hacknet.js     # Gestion du Hacknet
-│   ├── auto-share.js       # Déploiement du partage de RAM
-│   ├── auto-contracts.js   # Résolution périodique des contrats
-│   ├── info.js             # Informations sur une cible
-│   ├── actions/            # Workers weaken, grow et hack
-│   ├── hwgw/               # Workers dédiés au batching
-│   ├── contracts/          # Résolveurs de contrats
-│   └── archives/           # Anciennes expérimentations
-└── cloud/                  # Scripts de gestion cloud
+│   ├── boot.js             # Automatic entry point
+│   ├── mcp.js              # HWGW action manager
+│   ├── auto-hwgw.js        # Batched HWGW manager
+│   ├── auto-root.js        # Automatic root access
+│   ├── auto-cloud.js       # Private server purchasing
+│   ├── auto-hacknet.js     # Hacknet management
+│   ├── auto-share.js       # RAM sharing deployment
+│   ├── auto-contracts.js   # Periodic contract solver
+│   ├── info.js             # Target information
+│   ├── actions/            # Weaken, grow, and hack workers
+│   ├── hwgw/               # Dedicated batching workers
+│   ├── contracts/          # Contract solvers
+│   └── archives/           # Old experiments
+└── cloud/                  # Cloud management scripts
 ```
 ## Note
 
-Les chemins commençant par `/js/` sont des chemins Netscript absolus ; ils doivent correspondre aux emplacements visibles depuis Bitburner, pas aux chemins locaux du dépôt.
+Paths beginning with `/js/` are absolute Netscript paths; they must match the locations visible from Bitburner, not the repository's local paths.
 
 
-## Développement
+## Development
 
-### Prérequis
+### Prerequisites
 
 - Bitburner
-- [Bitburner VS Code Sync](https://github.com/bitburner-official/bitburner-vscode-sync) ou un autre moyen de copier les fichiers dans le dossier `src/` de Bitburner
-- VS Code (recommandé)
-- Port de synchronisation : `12525` (au choix)
-- Répertoire synchronisé : `src/`
+- [Bitburner VS Code Sync](https://github.com/bitburner-official/bitburner-vscode-sync) or another way to copy the files into Bitburner's `src/` folder
+- VS Code (recommended)
+- Sync port: `12525` (optional)
+- Synced directory: `src/`
 
 ### Installation
 
-1. Installer Bitburner VS Code Sync dans VS Code.
-2. Activer la connexion sur le port `12526` dans Bitburner.
-3. Synchroniser le contenu du dossier `src/` du dépôt vers Bitburner.
-4. Vérifier que les scripts sont disponibles sous les chemins `/js/...` et `/cloud/...`.
+1. Install Bitburner VS Code Sync in VS Code.
+2. Enable the connection on port `12526` in Bitburner.
+3. Sync the contents of the repository's `src/` folder to Bitburner.
+4. Verify that the scripts are available under `/js/...` and `/cloud/...`.
 
-Le projet utilise `NetscriptDefinitions.d.ts` et `NetscriptGlobals.d.ts` pour fournir l'autocomplétion et la vérification JavaScript dans VS Code.
+The project uses `NetscriptDefinitions.d.ts` and `NetscriptGlobals.d.ts` to provide autocomplete and JavaScript checking in VS Code.
 
 
-VS Code utilise les fichiers `tsconfig.json`, `NetscriptDefinitions.d.ts` et `NetscriptGlobals.d.ts` pour analyser les scripts JavaScript.
+VS Code uses `tsconfig.json`, `NetscriptDefinitions.d.ts`, and `NetscriptGlobals.d.ts` to analyze the JavaScript scripts.
 
-Pour vérifier les types, lancer à la racine du projet :
+To check types, run this at the project root:
 
 ```bash
 npx tsc --noEmit
