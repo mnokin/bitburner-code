@@ -6,12 +6,15 @@ export async function main(ns) {
   const HACK_PERCENT = 0.50; // Vole 50% par vague (idéal avec beaucoup de RAM)
   const SPACER = 30; // 30ms d'écart entre chaque action d'une vague
 
-  const workers = ["/js/hwgw/weaken.js", "/js/hwgw/grow.js", "/js/hwgw/hack.js"];
+  const workers = ["/js/hwgw/weaken.js", "/js/hwgw/grow.js", "/js/hwgw/hack.js", "/js/hwgw/share.js"];
   const syncedServers = new Set(["home"]);
   const prepTimers = new Map(); // Évite de spammer la phase de préparation
 
+  const WIDTH = 800;
+  const HEIGHT = 50 + 10 * MAX_TARGETS;
+
   ns.ui.openTail();
-  ns.ui.resizeTail(720, 360);
+  ns.ui.resizeTail(WIDTH, HEIGHT);
 
   function getRootedServers() {
     const visited = new Set(["home"]);
@@ -152,9 +155,9 @@ export async function main(ns) {
           const hTime = ns.getHackTime(target);
 
           // Calcul des délais pour un atterrissage séquentiel parfait : H -> W1 -> G -> W2
-          const hDelay  = Math.max(0, wTime - hTime - SPACER);
+          const hDelay = Math.max(0, wTime - hTime - SPACER);
           const w1Delay = 0;
-          const gDelay  = Math.max(0, wTime - gTime + SPACER);
+          const gDelay = Math.max(0, wTime - gTime + SPACER);
           const w2Delay = SPACER * 2;
 
           distribute("/js/hwgw/hack.js", hThreads, target, hDelay, ramServers);
@@ -170,10 +173,31 @@ export async function main(ns) {
       }
     }
 
+    // --- PARTAGE DE RAM (Pendant les creux) ---
+    // On garde 20% de RAM libre en réserve pour les prochaines vagues du Batcher
+    const ramReserveForBatcher = totalRam * 0.20;
+    const shareServers = [...ramServers].sort((a, b) => (a === "home" ? 1 : b === "home" ? -1 : 0));
+    let sharableRam = totalFreeRam - ramReserveForBatcher;
+    let sharedThreads = 0;
+
+    if (sharableRam > 4) {
+      for (const server of shareServers) {
+        if (sharableRam < 4) break;
+        const free = getFreeRam(server);
+        const possible = Math.floor(Math.min(free, sharableRam) / 4.0); // share.js coûte 4.00 Go
+        if (possible > 0) {
+          ns.exec("/js/hwgw/share.js", server, possible, Math.random());
+          sharableRam -= possible * 4.0;
+          sharedThreads += possible;
+        }
+      }
+    }
+
     // --- TABLEAU DE BORD ---
     ns.clearLog();
     const ramPct = ((usedRam / totalRam) * 100).toFixed(1);
-    ns.print(`🚀 BATCHER HWGW | RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()}`);
+    const sharePower = ns.getSharePower().toFixed(2);
+    ns.print(`🚀 BATCHER HWGW | RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()} | Share: ${sharePower}`);
     ns.print("------------------------------------------------------------------------");
     ns.print("CIBLE            | ÉTAT            | DÉTAILS         | ARGENT   | SÉCU");
     ns.print("------------------------------------------------------------------------");

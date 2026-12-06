@@ -51,7 +51,6 @@ The manager selects up to `number_of_targets` accessible servers, prepares their
 
 The worker scripts are located in:
 
-- `/js/actions/`
 - `/js/hwgw/`
 
 ### Obtaining root access
@@ -68,7 +67,7 @@ The script scans the network, opens available ports using the `.exe` files prese
 run /js/auto-cloud.js
 ```
 
-Automatically purchases 8 GB private servers until the limit allowed by Bitburner is reached. The cost of a server is checked before each purchase.
+Automatically purchases 8 GB private servers until the server limit is reached, then doubles their RAM progressively up to the maximum. The script exits once every server is fully upgraded and waits when there is not enough cash for the next purchase or upgrade.
 
 The scripts under `/cloud/` are experimental utilities or utilities for specific cloud server management scenarios:
 

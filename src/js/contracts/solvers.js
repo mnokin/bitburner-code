@@ -19,6 +19,36 @@ const SOLVERS = {
     return n === 1 ? fac - 1 : n;
   },
 
+  "Total Number of Primes": ([low, high]) => {
+    const start = Math.max(2, low);
+    if (start > high) return 0;
+
+    const limit = Math.floor(Math.sqrt(high));
+    const baseComposite = new Uint8Array(limit + 1);
+    const basePrimes = [];
+    for (let n = 2; n <= limit; n++) {
+      if (baseComposite[n]) continue;
+      basePrimes.push(n);
+      for (let multiple = n * n; multiple <= limit; multiple += n) {
+        baseComposite[multiple] = 1;
+      }
+    }
+
+    const composite = new Uint8Array(high - start + 1);
+    for (const prime of basePrimes) {
+      const firstMultiple = Math.max(prime * prime, Math.ceil(start / prime) * prime);
+      for (let multiple = firstMultiple; multiple <= high; multiple += prime) {
+        composite[multiple - start] = 1;
+      }
+    }
+
+    let count = 0;
+    for (const isComposite of composite) {
+      if (!isComposite) count++;
+    }
+    return count;
+  },
+
   "Subarray with Maximum Sum": (data) => {
     const nums = data.slice();
     for (let i = 1; i < nums.length; i++) {

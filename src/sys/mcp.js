@@ -3,7 +3,7 @@ export async function main(ns) {
   ns.disableLog("ALL");
 
   const MAX_TARGETS = ns.args[0] || 5;
-  const workers = ["/js/actions/weaken.js", "/js/actions/grow.js", "/js/actions/hack.js"];
+  const workers = ["/js/hwgw/weaken.js", "/js/hwgw/grow.js", "/js/hwgw/hack.js"];
   // Stocke { end: timestamp, action: "HACK"|"GROW"|"WEAKEN", threads: number }
   const targetStatus = new Map();
   const syncedServers = new Set(["home"]);
@@ -60,6 +60,7 @@ export async function main(ns) {
   function distributeThreads(script, totalThreadsNeeded, target, ramServers) {
     let threadsRemaining = totalThreadsNeeded;
     let threadsLaunched = 0;
+    const scriptRam = ns.getScriptRam(script, "home");
 
     const isHack = script.includes("hack.js");
 
@@ -83,11 +84,11 @@ export async function main(ns) {
       if (threadsRemaining <= 0) break;
 
       const freeRam = getFreeRam(server);
-      const possibleThreads = Math.floor(freeRam / 1.75);
+      const possibleThreads = scriptRam > 0 ? Math.floor(freeRam / scriptRam) : 0;
 
       if (possibleThreads > 0) {
         const threadsToRun = Math.min(possibleThreads, threadsRemaining);
-        ns.exec(script, server, threadsToRun, target, Date.now() + Math.random());
+        ns.exec(script, server, threadsToRun, target, 0, Math.random());
         threadsRemaining -= threadsToRun;
         threadsLaunched += threadsToRun;
       }
@@ -110,7 +111,10 @@ export async function main(ns) {
 
     const totalRam = ramServers.reduce((acc, s) => acc + ns.getServerMaxRam(s), 0);
     const usedRam = ramServers.reduce((acc, s) => acc + ns.getServerUsedRam(s), 0);
-    const maxThreadsPerTarget = Math.max(10, Math.floor((totalRam / 1.75) / MAX_TARGETS));
+    const workerRam = ns.getScriptRam("/js/hwgw/weaken.js", "home");
+    const maxThreadsPerTarget = workerRam > 0
+      ? Math.max(10, Math.floor((totalRam / workerRam) / MAX_TARGETS))
+      : 0;
 
     // Lancement des actions si la cible est libre
     for (const target of topTargets) {
@@ -133,7 +137,7 @@ export async function main(ns) {
         const threadsToUse = Math.min(maxThreadsPerTarget, Math.max(1, idealWeakenThreads));
 
         const duration = ns.getWeakenTime(target);
-        const launched = distributeThreads("/js/actions/weaken.js", threadsToUse, target, ramServers);
+        const launched = distributeThreads("/js/hwgw/weaken.js", threadsToUse, target, ramServers);
         targetStatus.set(target, { end: now + duration + 200, action: "WEAKEN", threads: launched });
 
       } else if (curMoney < moneyThresh) {
@@ -143,7 +147,7 @@ export async function main(ns) {
         const threadsToUse = Math.min(maxThreadsPerTarget, Math.max(1, idealGrowThreads));
 
         const duration = ns.getGrowTime(target);
-        const launched = distributeThreads("/js/actions/grow.js", threadsToUse, target, ramServers);
+        const launched = distributeThreads("/js/hwgw/grow.js", threadsToUse, target, ramServers);
         targetStatus.set(target, { end: now + duration + 200, action: "GROW  ", threads: launched });
 
       } else {
@@ -153,7 +157,7 @@ export async function main(ns) {
         const threadsToUse = Math.min(maxThreadsPerTarget, idealHackThreads);
 
         const duration = ns.getHackTime(target);
-        const launched = distributeThreads("/js/actions/hack.js", threadsToUse, target, ramServers);
+        const launched = distributeThreads("/js/hwgw/hack.js", threadsToUse, target, ramServers);
         targetStatus.set(target, { end: now + duration + 200, action: "HACK  ", threads: launched });
       }
     }

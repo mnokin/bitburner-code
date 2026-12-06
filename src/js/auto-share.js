@@ -1,7 +1,7 @@
 /** @param {NS} ns */
 export async function main(ns) {
   const stopMode = ns.args[0] === "stop";
-  const scriptFilePath = "/js/actions/share.js";
+  const scriptFilePath = "/js/hwgw/share.js";
 
   // 1. Scanne tout le réseau (home + cloud + serveurs piratés)
   const visited = new Set(["home"]);
@@ -40,7 +40,8 @@ export async function main(ns) {
     await ns.scp(scriptFilePath, server, "home");
 
     const freeRam = ns.getServerMaxRam(server) - ns.getServerUsedRam(server);
-    const threads = Math.floor(freeRam / 4.0);
+    const scriptRam = ns.getScriptRam(scriptFilePath, "home");
+    const threads = scriptRam > 0 ? Math.floor(freeRam / scriptRam) : 0;
 
     if (threads > 0) {
       ns.exec(scriptFilePath, server, threads);
@@ -51,7 +52,8 @@ export async function main(ns) {
 
   // Utilise aussi la RAM libre restante sur home (en gardant 32 Go de marge)
   const homeFreeRam = ns.getServerMaxRam("home") - ns.getServerUsedRam("home") - 32;
-  const homeThreads = Math.floor(homeFreeRam / 4.0);
+  const homeScriptRam = ns.getScriptRam(scriptFilePath, "home");
+  const homeThreads = homeScriptRam > 0 ? Math.floor(homeFreeRam / homeScriptRam) : 0;
   if (homeThreads > 0) {
     ns.exec(scriptFilePath, "home", homeThreads);
     totalThreads += homeThreads;

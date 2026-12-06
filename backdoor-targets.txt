@@ -1,0 +1,6 @@
+connect joesguns; connect CSEC; backdoor
+connect joesguns; connect CSEC; connect neo-net; connect avmnite-02h; backdoor
+connect joesguns; connect CSEC; connect omega-net; connect johnson-ortho; connect I.I.I.I; backdoor
+connect joesguns; connect CSEC; connect neo-net; connect crush-fitness; connect zb-institute; connect millenium-fitness; connect aerocorp; connect unitalife; connect zeus-med; connect nova-med; connect run4theh111z; backdoor
+connect joesguns; connect CSEC; connect neo-net; connect crush-fitness; connect zb-institute; connect millenium-fitness; connect aerocorp; connect unitalife; connect zeus-med; connect nova-med; connect run4theh111z; connect helios; connect omnitek; connect blade; connect The-Cave; backdoor
+connect hong-fang-tea; connect nectar-net; connect omega-net; connect the-hub; connect catalyst; connect lexo-corp; connect snap-fitness; connect omnia; connect univ-energy; connect zb-def; connect run4theh111z; connect helios; connect kuai-gong; connect powerhouse-fitness; backdoor

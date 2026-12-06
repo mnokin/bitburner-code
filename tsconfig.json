@@ -14,7 +14,7 @@
     "jsx": "react",
     "paths": {
       "@ns": [
-        "NetscriptDefinitions.d.ts"
+        "./NetscriptDefinitions.d.ts"
       ],
       "@/*": [
         "./src/*"
