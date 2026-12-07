@@ -1,8 +1,15 @@
 /** @param {NS} ns */
 export async function main(ns) {
     ns.disableLog("ALL");
+
+    const windowSize = ns.ui.windowSize();
+    const  WIDTH = 600;
+    const  HEIGHT = 140;
+    ns.ui.resizeTail(WIDTH, HEIGHT);
+    ns.ui.moveTail(windowSize[0] - WIDTH - 20, windowSize[1] - HEIGHT - 440);
+    ns.ui.setTailTitle("Cloud Auto-Upgrade");
+    ns.ui.setTailFontSize(14);
     ns.ui.openTail();
-    ns.ui.resizeTail(600, 220);
 
     const initialRam = 8;
     const waitMs = 1000;
@@ -14,11 +21,9 @@ export async function main(ns) {
         const totalRam = servers.reduce((sum, hostname) => sum + ns.getServerMaxRam(hostname), 0);
 
         ns.clearLog();
-        ns.print("Cloud Auto-Upgrade");
-        ns.print("---------------------------------------------");
         ns.print(`Serveurs     : ${servers.length}/${ns.cloud.getServerLimit()}`);
         ns.print(`RAM totale   : ${ns.format.ram(totalRam)} / ${ns.format.ram(ramLimit)} max`);
-        ns.print(`Argent dispo : $${ns.format.number(ns.getServerMoneyAvailable("home"), 2)}`);
+        ns.print(`Argent dispo : ${ns.format.number(ns.getServerMoneyAvailable("home"), 2)}€`);
         ns.print(`Situation    : ${status}`);
         if (details) ns.print(`Détail       : ${details}`);
     }
@@ -40,7 +45,7 @@ export async function main(ns) {
             } else {
                 updateSummary(
                     "En attente de fonds pour l'achat",
-                    `${hostname} coûte $${ns.format.number(purchaseCost, 2)}`
+                    `${hostname} coûte ${ns.format.number(purchaseCost, 2)}€`
                 );
             }
             await ns.sleep(waitMs);
@@ -65,12 +70,12 @@ export async function main(ns) {
         if (ns.getServerMoneyAvailable("home") < nextCost) {
             updateSummary(
                 "En attente de fonds pour l'upgrade",
-                `${nextServer.hostname} : ${ns.format.ram(nextServer.ram)} -> ${ns.format.ram(nextRam)} ($${ns.format.number(nextCost, 2)})`
+                `${nextServer.hostname} : ${ns.format.ram(nextServer.ram)} -> ${ns.format.ram(nextRam)} (${ns.format.number(nextCost, 2)}€)`
             );
         } else {
             updateSummary(
                 "Upgrade disponible",
-                `${nextServer.hostname} : ${ns.format.ram(nextServer.ram)} -> ${ns.format.ram(nextRam)} ($${ns.format.number(nextCost, 2)})`
+                `${nextServer.hostname} : ${ns.format.ram(nextServer.ram)} -> ${ns.format.ram(nextRam)} (${ns.format.number(nextCost, 2)}€)`
             );
         }
 

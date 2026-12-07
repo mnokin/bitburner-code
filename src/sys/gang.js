@@ -1,8 +1,31 @@
 /** @param {NS} ns */
 export async function main(ns) {
+
     ns.disableLog("ALL");
+
+    const windowSize = ns.ui.windowSize();
+    const  WIDTH = 600;
+    const  HEIGHT = 400;
+    ns.ui.resizeTail(WIDTH, HEIGHT);
+    ns.ui.moveTail(windowSize[0] - WIDTH - 20, windowSize[1] - HEIGHT - 20);
+    ns.ui.setTailTitle("Gang Manager");
+    ns.ui.setTailFontSize(14);
     ns.ui.openTail();
-    ns.ui.resizeTail(620, 420); // Ajuste la taille de la fenêtre pour un affichage propre
+
+    const membersnames = [
+        "Shiro",
+        "Haku",
+        "Nezuko",
+        "Renji",
+        "Mei",
+        "Sora",
+        "Kaede",
+        "Taro",
+        "Akira",
+        "Hinata",
+        "Kaito",
+        "Yuna"
+    ];
 
     while (true) {
         ns.clearLog();
@@ -17,8 +40,8 @@ export async function main(ns) {
 
         // 1. Recrutement automatique
         while (ns.gang.canRecruitMember()) {
-            const count = ns.gang.getMemberNames().length + 1;
-            const name = `Membre-${String(count).padStart(2, '0')}`;
+            const count = ns.gang.getMemberNames().length;
+            const name = membersnames[count] || `Membre-${count + 1}`;
             ns.gang.recruitMember(name);
         }
 
@@ -100,17 +123,22 @@ export async function main(ns) {
         const territoryPct = (myGang.territory * 100).toFixed(2);
         const warStatus = canWar ? `⚔️ ACTIF (Win min: ${(lowestWinChance * 100).toFixed(0)}%)` : `🛡️ PAUSE (Win min: ${(lowestWinChance * 100).toFixed(0)}%)`;
 
-        ns.print(`🏴 GANG : ${myGang.faction.padEnd(15)} | 👥 Membres : ${members.length}/12`);
-        ns.print(`💰 Revenus : $${ns.format.number(incomePerSec)}/s`.padEnd(28) + `| ⭐ Respect : ${ns.format.number(myGang.respect)} (+${ns.format.number(respectPerSec)}/s)`);
-        ns.print(`🗺️ Territoire : ${territoryPct}%`.padEnd(28) + `| 🚨 Pénalité Wanted : ${penaltyPct}%`);
+        let gangValue = `🏴 GANG : ${myGang.faction}`;
+        let revenuesValue = `💰 Revenus : ${ns.format.number(incomePerSec)}€/s`;
+        let territoryValue = `🗺️ Territoire : ${territoryPct}%`;
+
+        ns.print(`${gangValue.padEnd(21)}  | 👥 Membres : ${members.length}/12`);
+        ns.print(`${revenuesValue.padEnd(20)} | ⭐ Respect : ${ns.format.number(myGang.respect)} (+${ns.format.number(respectPerSec)}/s)`);
+        ns.print(`${territoryValue.padEnd(20)} | 🚨 Pénalité Wanted : ${penaltyPct}%`);
         ns.print(`⚔️ Guerre : ${warStatus}`);
-        ns.print(`══════════════════════════════════════════════════════════════`);
-        ns.print(`MEMBRE     | TÂCHE EN COURS        |  COMBAT | ÉQUIP. |   ASC.`);
-        ns.print(`───────────┼───────────────────────┼─────────┼────────┼───────`);
+        ns.print(`╭────────────┬───────────────────────┬─────────┬────────┬────────╮`);
+        ns.print(`│ MEMBRE     │ TÂCHE EN COURS        │ COMBAT  │ ÉQUIP. │ ASC.   │`);
+        ns.print(`├────────────┼───────────────────────┼─────────┼────────┼────────┤`);
 
         for (const r of memberRows) {
-            ns.print(`${r.name.padEnd(10)} | ${r.task.padEnd(21)} | ${r.combat.padEnd(7)} | ${r.gear.padEnd(6)} | ${r.asc.padEnd(6)}`);
+            ns.print(`│ ${r.name.padEnd(10)} │ ${r.task.padEnd(21)} │ ${r.combat.padEnd(7)} │ ${r.gear.padEnd(6)} │ ${r.asc.padEnd(6)} │`);
         }
+        ns.print(`╰────────────┴───────────────────────┴─────────┴────────┴────────╯`);
 
         await ns.sleep(5000);
     }

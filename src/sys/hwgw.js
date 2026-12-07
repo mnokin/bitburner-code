@@ -3,7 +3,7 @@ export async function main(ns) {
   ns.disableLog("ALL");
 
   const MAX_TARGETS = Math.max(1, Number.parseInt(ns.args[0]?.toString() ?? "5", 10) || 5);
-  const HACK_PERCENT = 0.50; // Vole 50% par vague (idéal avec beaucoup de RAM)
+  const HACK_PERCENT = 0.15; // Vole 25% par vague (idéal avec beaucoup de RAM)
 
 
   const SPACER = 30; // 30ms d'écart entre chaque action d'une vague
@@ -15,8 +15,10 @@ export async function main(ns) {
   const hackEndTimes = new Map();
 
   const WIDTH = 800;
-  const HEIGHT = 50 + MAX_TARGETS * 10;
+  const HEIGHT = 90 + MAX_TARGETS * 30;
 
+  ns.ui.setTailTitle("Batcher HWGW");
+  ns.ui.setTailFontSize(14);
   ns.ui.openTail();
   ns.ui.resizeTail(WIDTH, HEIGHT);
 
@@ -249,7 +251,7 @@ export async function main(ns) {
 
           batchTimers.set(target, now + wTime + w2Delay + 200);
           totalFreeRam -= batchRamNeeded;
-          statusDisplay.push({ target, state: "🔥 BATCHING", info: `${batchTotalThreads} thr/vague` });
+          statusDisplay.push({ target, state: "BATCHING", info: `${batchTotalThreads} thr/vague` });
         } else {
           const active = activeWorkers.get(target);
           if (active?.hack) {
@@ -303,21 +305,25 @@ export async function main(ns) {
       .slice(0, 3)
       .map(([script, ram]) => `${script} ${ns.format.ram(ram)}`)
       .join(" | ");
-    ns.print(`🚀 BATCHER HWGW | RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()} | Share: ${sharePower}`);
-    ns.print(`TOP RAM: ${topRamConsumers || "aucun processus actif"}`);
-    ns.print("------------------------------------------------------------------------");
-    ns.print("CIBLE            | ÉTAT            | DÉTAILS         | ARGENT   | SÉCU");
-    ns.print("------------------------------------------------------------------------");
+    ns.print(`RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()} | Share: ${sharePower}`);
+    //ns.print(`TOP RAM: ${topRamConsumers || "aucun processus actif"}`);
+
+    ns.print(`╭──────────────────┬──────────────────┬──────────────────────┬────────────┬───────────╮`);
+    ns.print(`│ CIBLE            │ ÉTAT             │ DÉTAILS              │ ARGENT     │ SÉCU      │`);
+    ns.print(`├──────────────────┼──────────────────┼──────────────────────┼────────────┼───────────┤`);
+
 
     for (const item of statusDisplay) {
       const t = item.target;
       const mPct = ((ns.getServerMoneyAvailable(t) / ns.getServerMaxMoney(t)) * 100).toFixed(0).padStart(3, " ");
-      const sec = `${ns.getServerSecurityLevel(t).toFixed(1)}/${ns.getServerMinSecurityLevel(t).toFixed(0)}`;
+      const sec = `${ns.getServerSecurityLevel(t).toFixed(1)}/${ns.getServerMinSecurityLevel(t).toFixed(1)}`;
+      const money = ns.format.number(ns.getServerMoneyAvailable(t), 0);
 
       ns.print(
-        `${t.padEnd(16, " ")} | ${item.state.padEnd(15, " ")} | ${item.info.padEnd(15, " ")} | ${mPct}%     | ${sec}`
+        `│ ${t.padEnd(16, " ")} │ ${item.state.padEnd(16, " ")} │ ${item.info.padEnd(20, " ")} │ ${mPct.padStart(3, " ")}% ${money.padStart(4, " ")}€ │ ${sec.padStart(9, " ")} │`
       );
     }
+    ns.print(`╰──────────────────┴──────────────────┴──────────────────────┴────────────┴───────────╯`);
 
     // Pause très courte (150ms) pour enchaîner les vagues rapidement !
     await ns.sleep(150);
