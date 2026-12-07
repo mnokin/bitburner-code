@@ -20,8 +20,15 @@ export async function main(ns) {
   const syncedServers = new Set(["home"]);
   const prepTimers = new Map();
 
+
+  const WIDTH = 800;
+  const HEIGHT = 240;
+
+  ns.ui.setTailTitle("Formulas HWGW");
+  ns.ui.setTailFontSize(14);
   ns.ui.openTail();
-  ns.ui.resizeTail(750, 380);
+  ns.ui.resizeTail(WIDTH, HEIGHT);
+
 
   function getRootedServers() {
     const visited = new Set(["home"]);
@@ -183,9 +190,9 @@ export async function main(ns) {
           const gTime = ns.formulas.hacking.growTime(idealServer, player);
           const hTime = ns.formulas.hacking.hackTime(idealServer, player);
 
-          const hDelay  = Math.max(0, wTime - hTime - SPACER);
+          const hDelay = Math.max(0, wTime - hTime - SPACER);
           const w1Delay = 0;
-          const gDelay  = Math.max(0, wTime - gTime + SPACER);
+          const gDelay = Math.max(0, wTime - gTime + SPACER);
           const w2Delay = SPACER * 2;
 
           distribute("/js/hwgw/hack.js", hThreads, target, hDelay, ramServers);
@@ -221,21 +228,23 @@ export async function main(ns) {
     // --- TABLEAU DE BORD ---
     ns.clearLog();
     const ramPct = ((usedRam / totalRam) * 100).toFixed(1);
-    const shareBonus = ((ns.getSharePower() - 1) * 100).toFixed(1);
-    ns.print(`⚡ FORMULA BATCHER | RAM: ${ns.format.ram(usedRam)}/${ns.format.ram(totalRam)} (${ramPct}%) | Rep: +${shareBonus}%`);
-    ns.print("----------------------------------------------------------------------------");
-    ns.print("CIBLE            | ÉTAT            | DÉTAILS         | ARGENT   | SÉCU");
-    ns.print("----------------------------------------------------------------------------");
+    const sharePower = ns.getSharePower().toFixed(2);
+    ns.print(`RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()} | Share: ${sharePower}`);
+    ns.print(`╭──────────────────┬──────────────────┬──────────────────────┬────────────┬───────────╮`);
+    ns.print(`│ CIBLE            │ ÉTAT             │ DÉTAILS              │ ARGENT     │ SÉCU      │`);
+    ns.print(`├──────────────────┼──────────────────┼──────────────────────┼────────────┼───────────┤`);
 
     for (const item of statusDisplay) {
       const t = item.target;
       const mPct = ((ns.getServerMoneyAvailable(t) / ns.getServerMaxMoney(t)) * 100).toFixed(0).padStart(3, " ");
-      const sec = `${ns.getServerSecurityLevel(t).toFixed(1)}/${ns.getServerMinSecurityLevel(t).toFixed(0)}`;
+      const sec = `${ns.getServerSecurityLevel(t).toFixed(1)}/${ns.getServerMinSecurityLevel(t).toFixed(1)}`;
+      const money = ns.format.number(ns.getServerMoneyAvailable(t), 0);
 
       ns.print(
-        `${t.padEnd(16, " ")} | ${item.state.padEnd(15, " ")} | ${item.info.padEnd(15, " ")} | ${mPct}%     | ${sec}`
+        `│ ${t.padEnd(16, " ")} │ ${item.state.padEnd(16, " ")} │ ${item.info.padEnd(20, " ")} │ ${mPct.padStart(3, " ")}% ${money.padStart(4, " ")}€ │ ${sec.padStart(9, " ")} │`
       );
     }
+    ns.print(`╰──────────────────┴──────────────────┴──────────────────────┴────────────┴───────────╯`);
 
     await ns.sleep(150);
   }

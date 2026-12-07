@@ -81,16 +81,19 @@ export async function main(ns) {
 
             if (myGang.wantedLevel > 10 && wantedPenalty > 0.10 && avgCombat > 150) {
                 ns.gang.setMemberTask(member, "Vigilante Justice");
-            } else if (avgCombat < 100) {
+            } else if (avgCombat < 80) {
                 ns.gang.setMemberTask(member, "Train Combat");
             } else if (members.length < 12) {
-                if (avgCombat < 300) {
+                if (avgCombat < 150) {
                     ns.gang.setMemberTask(member, "Mug People");
+                } else if (avgCombat < 250) {
+                    ns.gang.setMemberTask(member, "Strongarm Civilians");
                 } else {
+                    // Génère beaucoup plus de respect pour débloquer les 12 membres vite
                     ns.gang.setMemberTask(member, "Terrorism");
                 }
             } else {
-                if (avgCombat < 600) {
+                if (avgCombat < 500) {
                     ns.gang.setMemberTask(member, "Train Combat");
                 } else if (myGang.territory < 0.99 && member === members[0]) {
                     ns.gang.setMemberTask(member, "Territory Warfare");
