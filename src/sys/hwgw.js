@@ -2,13 +2,13 @@
 export async function main(ns) {
   ns.disableLog("ALL");
 
-  const MAX_TARGETS = Math.max(1, Number.parseInt(ns.args[0]?.toString() ?? "5", 10) || 5);
-  const HACK_PERCENT = 0.15; // Vole 25% par vague (idéal avec beaucoup de RAM)
-
-
+  const hasFormulas = ns.fileExists("Formulas.exe", "home");
+  const defaultMaxTargets = hasFormulas ? 6 : 5;
+  const MAX_TARGETS = Math.max(1, Number.parseInt(ns.args[0]?.toString() ?? `${defaultMaxTargets}`, 10) || defaultMaxTargets);
+  const HACK_PERCENT = hasFormulas ? 0.50 : 0.15;
   const SPACER = 30; // 30ms d'écart entre chaque action d'une vague
 
-  const workers = ["/js/hwgw/weaken.js", "/js/hwgw/grow.js", "/js/hwgw/hack.js", "/js/hwgw/share.js"];
+  const workers = ["/js/workers/weaken.js", "/js/workers/grow.js", "/js/workers/hack.js", "/js/workers/share.js"];
   const syncedServers = new Set(["home"]);
   const prepTimers = new Map(); // Évite de spammer la phase de préparation
   const batchTimers = new Map(); // Évite de lancer une préparation pendant un batch actif
@@ -17,7 +17,7 @@ export async function main(ns) {
   const WIDTH = 800;
   const HEIGHT = 90 + MAX_TARGETS * 30;
 
-  ns.ui.setTailTitle("Batcher HWGW");
+  ns.ui.setTailTitle(hasFormulas ? "Batcher HWGW (Formulas)" : "Batcher HWGW");
   ns.ui.setTailFontSize(14);
   ns.ui.openTail();
   ns.ui.resizeTail(WIDTH, HEIGHT);
@@ -37,7 +37,30 @@ export async function main(ns) {
     return Array.from(visited).filter(s => ns.hasRootAccess(s));
   }
 
-  function getTopTargets(rootedServers) {
+  function getTopTargets(rootedServers, player) {
+    if (hasFormulas) {
+      return rootedServers
+        .filter(s => ns.getServerMaxMoney(s) > 0 && ns.getServerRequiredHackingLevel(s) <= player.skills.hacking)
+        .map(s => {
+          const idealServer = ns.getServer(s);
+          idealServer.hackDifficulty = idealServer.minDifficulty;
+          idealServer.moneyAvailable = idealServer.moneyMax;
+
+          const wTime = ns.formulas.hacking.weakenTime(idealServer, player);
+          const hChance = ns.formulas.hacking.hackChance(idealServer, player);
+          const hPercent = ns.formulas.hacking.hackPercent(idealServer, player);
+          if (hPercent <= 0) return { name: s, score: 0 };
+
+          const hThreads = Math.max(1, Math.floor(HACK_PERCENT / hPercent));
+          const moneyStolen = (idealServer.moneyMax ?? 0) * Math.min(0.99, hThreads * hPercent);
+          return { name: s, score: (moneyStolen * hChance) / wTime };
+        })
+        .filter(t => t.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, MAX_TARGETS)
+        .map(t => t.name);
+    }
+
     const maxReqHack = Math.max(1, Math.floor(ns.getHackingLevel() * 0.75));
     return rootedServers
       .filter(s => ns.getServerMaxMoney(s) > 0 && ns.getServerRequiredHackingLevel(s) <= maxReqHack)
@@ -77,11 +100,11 @@ export async function main(ns) {
         const target = process.args[0];
         if (typeof target !== "string") continue;
 
-        const action = process.filename.endsWith("/hwgw/hack.js")
+        const action = process.filename.endsWith("/workers/hack.js")
           ? "hack"
-          : process.filename.endsWith("/hwgw/grow.js")
+          : process.filename.endsWith("/workers/grow.js")
             ? "grow"
-            : process.filename.endsWith("/hwgw/weaken.js")
+            : process.filename.endsWith("/workers/weaken.js")
               ? "weaken"
               : null;
         if (!action) continue;
@@ -103,7 +126,7 @@ export async function main(ns) {
   function stopSharing(servers) {
     for (const server of servers) {
       for (const process of ns.ps(server)) {
-        if (process.filename === "/js/hwgw/share.js") ns.kill(process.pid);
+        if (process.filename === "/js/workers/share.js") ns.kill(process.pid);
       }
     }
   }
@@ -133,9 +156,10 @@ export async function main(ns) {
   }
 
   while (true) {
+    const player = ns.getPlayer();
     const rooted = getRootedServers();
     const ramServers = rooted.filter(s => ns.getServerMaxRam(s) > 0);
-    const targets = getTopTargets(rooted);
+    const targets = getTopTargets(rooted, player);
     const now = Date.now();
     for (const [target, endTimes] of hackEndTimes) {
       const pending = endTimes.filter(endTime => endTime + 1000 >= now);
@@ -171,7 +195,8 @@ export async function main(ns) {
         continue;
       }
 
-      const isPrepped = curSec <= minSec + 0.5 && curMoney >= maxMoney * 0.99;
+      const moneyThreshold = hasFormulas ? 0.98 : 0.99;
+      const isPrepped = curSec <= minSec + 0.5 && curMoney >= maxMoney * moneyThreshold;
 
       if (!isPrepped) {
         // --- PHASE 1 : PRÉPARATION DU SERVEUR ---
@@ -181,41 +206,62 @@ export async function main(ns) {
           continue;
         }
 
-        const wTime = ns.getWeakenTime(target);
-        const gTime = ns.getGrowTime(target);
+        const serverObj = hasFormulas ? ns.getServer(target) : null;
+        const wTime = hasFormulas
+          ? ns.formulas.hacking.weakenTime(serverObj, player)
+          : ns.getWeakenTime(target);
+        const gTime = hasFormulas
+          ? ns.formulas.hacking.growTime(serverObj, player)
+          : ns.getGrowTime(target);
 
         if (curSec > minSec + 0.5) {
           const wThreads = Math.ceil((curSec - minSec) / 0.05);
-          distribute("/js/hwgw/weaken.js", wThreads, target, 0, ramServers);
+          distribute("/js/workers/weaken.js", wThreads, target, 0, ramServers);
           prepTimers.set(target, now + wTime + 200);
           statusDisplay.push({ target, state: "PREP WEAKEN", info: `${wThreads} thr` });
         } else {
           const mult = maxMoney / Math.max(1, curMoney);
-          const gThreads = Math.ceil(ns.growthAnalyze(target, mult));
+          const gThreads = hasFormulas
+            ? Math.ceil(ns.formulas.hacking.growThreads(serverObj, player, maxMoney))
+            : Math.ceil(ns.growthAnalyze(target, mult));
           const wThreads = Math.ceil((gThreads * 0.004) / 0.05) + 2; // +2 de marge de sécurité
 
           // On synchronise Grow et Weaken pour qu'ils finissent ensemble
           const gDelay = Math.max(0, wTime - gTime - SPACER);
-          distribute("/js/hwgw/grow.js", gThreads, target, gDelay, ramServers);
-          distribute("/js/hwgw/weaken.js", wThreads, target, 0, ramServers);
+          distribute("/js/workers/grow.js", gThreads, target, gDelay, ramServers);
+          distribute("/js/workers/weaken.js", wThreads, target, 0, ramServers);
           prepTimers.set(target, now + wTime + 200);
           statusDisplay.push({ target, state: "PREP GROW+W", info: `${gThreads + wThreads} thr` });
         }
 
       } else {
         // --- PHASE 2 : BATCHING HWGW ---
-        const hPercent = ns.hackAnalyze(target);
+        const idealServer = hasFormulas
+          ? { ...ns.getServer(target), moneyAvailable: maxMoney, hackDifficulty: minSec }
+          : null;
+        const hPercent = hasFormulas
+          ? ns.formulas.hacking.hackPercent(idealServer, player)
+          : ns.hackAnalyze(target);
         if (hPercent <= 0) continue;
 
         const hThreads = Math.max(1, Math.floor(HACK_PERCENT / hPercent));
-        const actualHackPct = Math.min(0.99, hThreads * hPercent);
-
-        // Calcul des threads de compensation avec une légère marge de sécurité (+5%)
-        const growMult = 1 / (1 - actualHackPct);
-        const gThreads = Math.ceil(ns.growthAnalyze(target, growMult) * 1.05);
+        let gThreads;
+        if (hasFormulas) {
+          const actualHackPct = Math.min(0.99, hThreads * hPercent);
+          const postHackServer = {
+            ...idealServer,
+            moneyAvailable: maxMoney * (1 - actualHackPct),
+            hackDifficulty: minSec + (hThreads * 0.002)
+          };
+          gThreads = Math.ceil(ns.formulas.hacking.growThreads(postHackServer, player, maxMoney) * 1.02);
+        } else {
+          const actualHackPct = Math.min(0.99, hThreads * hPercent);
+          const growMult = 1 / (1 - actualHackPct);
+          gThreads = Math.ceil(ns.growthAnalyze(target, growMult) * 1.05);
+        }
 
         const w1Threads = Math.ceil((hThreads * 0.002) / 0.05) + 1;
-        const w2Threads = Math.ceil((gThreads * 0.004) / 0.05) + 2;
+        const w2Threads = Math.ceil((gThreads * 0.004) / 0.05) + (hasFormulas ? 1 : 2);
 
         const batchTotalThreads = hThreads + w1Threads + gThreads + w2Threads;
         const batchRamNeeded = batchTotalThreads * 1.75;
@@ -229,9 +275,15 @@ export async function main(ns) {
         }
 
         if (totalFreeRam >= batchRamNeeded) {
-          const wTime = ns.getWeakenTime(target);
-          const gTime = ns.getGrowTime(target);
-          const hTime = ns.getHackTime(target);
+          const wTime = hasFormulas
+            ? ns.formulas.hacking.weakenTime(idealServer, player)
+            : ns.getWeakenTime(target);
+          const gTime = hasFormulas
+            ? ns.formulas.hacking.growTime(idealServer, player)
+            : ns.getGrowTime(target);
+          const hTime = hasFormulas
+            ? ns.formulas.hacking.hackTime(idealServer, player)
+            : ns.getHackTime(target);
 
           // Calcul des délais pour un atterrissage séquentiel parfait : H -> W1 -> G -> W2
           const hDelay = Math.max(0, wTime - hTime - SPACER);
@@ -239,19 +291,19 @@ export async function main(ns) {
           const gDelay = Math.max(0, wTime - gTime + SPACER);
           const w2Delay = SPACER * 2;
 
-          const launchedHackThreads = distribute("/js/hwgw/hack.js", hThreads, target, hDelay, ramServers);
+          const launchedHackThreads = distribute("/js/workers/hack.js", hThreads, target, hDelay, ramServers);
           if (launchedHackThreads > 0) {
             const endTimes = hackEndTimes.get(target) || [];
             endTimes.push(now + hDelay + hTime);
             hackEndTimes.set(target, endTimes);
           }
-          distribute("/js/hwgw/weaken.js", w1Threads, target, w1Delay, ramServers);
-          distribute("/js/hwgw/grow.js", gThreads, target, gDelay, ramServers);
-          distribute("/js/hwgw/weaken.js", w2Threads, target, w2Delay, ramServers);
+          distribute("/js/workers/weaken.js", w1Threads, target, w1Delay, ramServers);
+          distribute("/js/workers/grow.js", gThreads, target, gDelay, ramServers);
+          distribute("/js/workers/weaken.js", w2Threads, target, w2Delay, ramServers);
 
           batchTimers.set(target, now + wTime + w2Delay + 200);
           totalFreeRam -= batchRamNeeded;
-          statusDisplay.push({ target, state: "BATCHING", info: `${batchTotalThreads} thr/vague` });
+          statusDisplay.push({ target, state: hasFormulas ? "FORMULA HWGW" : "BATCHING", info: `${batchTotalThreads} thr/vague` });
         } else {
           const active = activeWorkers.get(target);
           if (active?.hack) {
@@ -289,7 +341,7 @@ export async function main(ns) {
         const free = getFreeRam(server);
         const possible = Math.floor(Math.min(free, sharableRam) / 4.0); // share.js coûte 4.00 Go
         if (possible > 0) {
-          ns.exec("/js/hwgw/share.js", server, possible, Math.random());
+          ns.exec("/js/workers/share.js", server, possible, Math.random());
           sharableRam -= possible * 4.0;
           sharedThreads += possible;
         }

@@ -1,30 +1,23 @@
 /** @param {NS} ns */
 export async function main(ns) {
-
     ns.disableLog("ALL");
+    ns.ui.openTail();
 
     const windowSize = ns.ui.windowSize();
-    const  WIDTH = 600;
-    const  HEIGHT = 400;
+    const WIDTH = 660;
+    const HEIGHT = 440;
+    const TARGET_WIN_CHANCE = 0.64; // Seuil minimum de chance de victoire pour lancer la guerre
+
     ns.ui.resizeTail(WIDTH, HEIGHT);
     ns.ui.moveTail(windowSize[0] - WIDTH - 20, windowSize[1] - HEIGHT - 20);
     ns.ui.setTailTitle("Gang Manager");
     ns.ui.setTailFontSize(14);
-    ns.ui.openTail();
+
+
 
     const membersnames = [
-        "Shiro",
-        "Haku",
-        "Nezuko",
-        "Renji",
-        "Mei",
-        "Sora",
-        "Kaede",
-        "Taro",
-        "Akira",
-        "Hinata",
-        "Kaito",
-        "Yuna"
+        "Shiro", "Haku", "Nezuko", "Renji", "Mei", "Sora",
+        "Kaede", "Taro", "Akira", "Hinata", "Kaito", "Yuna"
     ];
 
     while (true) {
@@ -36,6 +29,7 @@ export async function main(ns) {
             continue;
         }
 
+        const hasFormulas = ns.fileExists("Formulas.exe", "home");
         const myGang = ns.gang.getGangInformation();
 
         // 1. Recrutement automatique
@@ -47,7 +41,15 @@ export async function main(ns) {
 
         const members = ns.gang.getMemberNames();
         const allEquipment = ns.gang.getEquipmentNames();
+        const taskStats = ns.gang.getTaskNames().map(t => ns.gang.getTaskStats(t));
         const memberRows = [];
+
+        // Détermine combien de membres doivent nettoyer le Wanted (1 sur 4 max si pénalité > 8%)
+        const wantedPenalty = 1 - myGang.wantedPenalty;
+        const needVigilante = myGang.wantedLevel > 10 && wantedPenalty > 0.08;
+        let vigilanteAssigned = 0;
+        const maxVigilantes = Math.max(1, Math.floor(members.length / 4));
+        let lowestWinChance = getLowestWinChance(ns, myGang.faction);
 
         for (const member of members) {
             const info = ns.gang.getMemberInformation(member);
@@ -74,33 +76,40 @@ export async function main(ns) {
                 }
             }
 
-            // 4. Assignation des tâches
+            // 4. Assignation des tâches (Mode Formulas vs Mode Classique)
             const updatedInfo = ns.gang.getMemberInformation(member);
             const avgCombat = (updatedInfo.str + updatedInfo.def + updatedInfo.dex + updatedInfo.agi) / 4;
-            const wantedPenalty = 1 - myGang.wantedPenalty;
+            let chosenTask = "Train Combat";
 
-            if (myGang.wantedLevel > 10 && wantedPenalty > 0.10 && avgCombat > 150) {
-                ns.gang.setMemberTask(member, "Vigilante Justice");
+            if (needVigilante && vigilanteAssigned < maxVigilantes && avgCombat > 150) {
+                chosenTask = "Vigilante Justice";
+                vigilanteAssigned++;
             } else if (avgCombat < 80) {
-                ns.gang.setMemberTask(member, "Train Combat");
-            } else if (members.length < 12) {
-                if (avgCombat < 150) {
-                    ns.gang.setMemberTask(member, "Mug People");
-                } else if (avgCombat < 250) {
-                    ns.gang.setMemberTask(member, "Strongarm Civilians");
-                } else {
-                    // Génère beaucoup plus de respect pour débloquer les 12 membres vite
-                    ns.gang.setMemberTask(member, "Terrorism");
-                }
+                chosenTask = "Train Combat";
+            } else if (members.length === 12 && avgCombat < 5000) {
+                chosenTask = "Train Combat";
+            } else if (members.length === 12 && myGang.territory < 0.99 && lowestWinChance < TARGET_WIN_CHANCE) {
+                // Tout le gang monte le Power en sécurité (guerre en PAUSE) jusqu'à dépasser 65%
+                chosenTask = "Territory Warfare";
+            } else if (members.length === 12 && myGang.territory < 0.99 && member === members[0]) {
+                // Une fois la guerre lancée, seul Shiro maintient le Power pendant que les 11 autres font du cash
+                chosenTask = "Territory Warfare";
+            } else if (hasFormulas) {
+                // MODE FORMULAS : Calcul exact du meilleur rendement
+                const goal = members.length < 12 ? "respect" : "money";
+                chosenTask = getBestTaskWithFormulas(ns, myGang, updatedInfo, taskStats, goal);
             } else {
-                if (avgCombat < 500) {
-                    ns.gang.setMemberTask(member, "Train Combat");
-                } else if (myGang.territory < 0.99 && member === members[0]) {
-                    ns.gang.setMemberTask(member, "Territory Warfare");
+                // MODE CLASSIQUE (sans Formulas.exe)
+                if (members.length < 12) {
+                    if (avgCombat < 150) chosenTask = "Mug People";
+                    else if (avgCombat < 250) chosenTask = "Strongarm Civilians";
+                    else chosenTask = "Terrorism";
                 } else {
-                    ns.gang.setMemberTask(member, "Human Trafficking");
+                    chosenTask = "Human Trafficking";
                 }
             }
+
+            ns.gang.setMemberTask(member, chosenTask);
 
             // Préparation de la ligne de résumé pour le tableau
             const finalInfo = ns.gang.getMemberInformation(member);
@@ -109,42 +118,68 @@ export async function main(ns) {
                 name: member.padEnd(10),
                 task: finalInfo.task.padEnd(21),
                 combat: ns.format.number(avgCombat, 1).padStart(7),
-                gear: `${gearCount}/${allEquipment.length - 4}`.padStart(6),
+                gear: `${gearCount}/${allEquipment.length}`.padStart(6),
                 asc: `x${nextAscRatio.toFixed(2)}`.padStart(6)
             });
         }
 
         // 5. Gestion sécurisée des guerres de territoire
-        const lowestWinChance = getLowestWinChance(ns, myGang.faction);
-        const canWar = members.length === 12 && myGang.territory < 1 && lowestWinChance > 0.65;
+        lowestWinChance = getLowestWinChance(ns, myGang.faction);
+        const canWar = members.length === 12 && myGang.territory < 1 && lowestWinChance > TARGET_WIN_CHANCE;
         ns.gang.setTerritoryWarfare(canWar);
 
         // --- AFFICHAGE DU TABLEAU DE BORD ---
-        const incomePerSec = myGang.moneyGainRate * 5; // 1 tick = 200ms -> x5 pour /sec
+        const incomePerSec = myGang.moneyGainRate * 5;
         const respectPerSec = myGang.respectGainRate * 5;
         const penaltyPct = ((1 - myGang.wantedPenalty) * 100).toFixed(1);
         const territoryPct = (myGang.territory * 100).toFixed(2);
-        const warStatus = canWar ? `⚔️ ACTIF (Win min: ${(lowestWinChance * 100).toFixed(0)}%)` : `🛡️ PAUSE (Win min: ${(lowestWinChance * 100).toFixed(0)}%)`;
+        const modeTag = hasFormulas ? "🧠 Formulas" : "⚙️ Standard";
+        const warStatus = canWar
+            ? `⚔️ ACTIF (Win min: ${(lowestWinChance * 100).toFixed(0)}%)`
+            : `🛡️ PAUSE (Win min: ${(lowestWinChance * 100).toFixed(0)}%)`;
 
-        let gangValue = `🏴 GANG : ${myGang.faction}`;
-        let revenuesValue = `💰 Revenus : ${ns.format.number(incomePerSec)}€/s`;
-        let territoryValue = `🗺️ Territoire : ${territoryPct}%`;
+        const gangValue = `🏴 GANG : ${myGang.faction}`;
+        const revenuesValue = `💰 Revenus : ${ns.format.number(incomePerSec)}€/s`;
+        const territoryValue = `🗺️ Territoire : ${territoryPct}%`;
 
-        ns.print(`${gangValue.padEnd(21)}  | 👥 Membres : ${members.length}/12`);
-        ns.print(`${revenuesValue.padEnd(20)} | ⭐ Respect : ${ns.format.number(myGang.respect)} (+${ns.format.number(respectPerSec)}/s)`);
-        ns.print(`${territoryValue.padEnd(20)} | 🚨 Pénalité Wanted : ${penaltyPct}%`);
+        ns.print(`${gangValue.padEnd(23)} | 👥 Membres : ${members.length}/12 (${modeTag})`);
+        ns.print(`${revenuesValue.padEnd(23)} | ⭐ Respect : ${ns.format.number(myGang.respect)} (+${ns.format.number(respectPerSec)}/s)`);
+        ns.print(`${territoryValue.padEnd(23)} | 🚨 Pénalité Wanted : ${penaltyPct}%`);
         ns.print(`⚔️ Guerre : ${warStatus}`);
         ns.print(`╭────────────┬───────────────────────┬─────────┬────────┬────────╮`);
         ns.print(`│ MEMBRE     │ TÂCHE EN COURS        │ COMBAT  │ ÉQUIP. │ ASC.   │`);
         ns.print(`├────────────┼───────────────────────┼─────────┼────────┼────────┤`);
 
         for (const r of memberRows) {
-            ns.print(`│ ${r.name.padEnd(10)} │ ${r.task.padEnd(21)} │ ${r.combat.padEnd(7)} │ ${r.gear.padEnd(6)} │ ${r.asc.padEnd(6)} │`);
+            ns.print(`│ ${r.name} │ ${r.task} │ ${r.combat} │ ${r.gear} │ ${r.asc} │`);
         }
         ns.print(`╰────────────┴───────────────────────┴─────────┴────────┴────────╯`);
 
         await ns.sleep(5000);
     }
+}
+
+/** Calcule mathématiquement la tâche la plus rentable avec Formulas.exe */
+function getBestTaskWithFormulas(ns, gang, member, taskStats, goal) {
+    let bestTask = "Mug People";
+    let bestGain = -1;
+
+    for (const task of taskStats) {
+        // Ignore les tâches non-criminelles ou d'entraînement
+        if (!task.isCombat || task.name === "Train Combat" || task.name === "Territory Warfare" || task.name === "Vigilante Justice") {
+            continue;
+        }
+
+        const gain = goal === "respect"
+            ? ns.formulas.gang.respectGain(gang, member, task)
+            : ns.formulas.gang.moneyGain(gang, member, task);
+
+        if (gain > bestGain) {
+            bestGain = gain;
+            bestTask = task.name;
+        }
+    }
+    return bestTask;
 }
 
 function getLowestWinChance(ns, myFaction) {
