@@ -7,10 +7,13 @@ export async function main(ns) {
     }
 
     const visited = new Set(["home"]);
+    /** @type {string[][]} */
     const queue = [["home"]];
 
     while (queue.length > 0) {
         const path = queue.shift();
+        if (path === undefined) continue;
+
         const current = path[path.length - 1];
 
         if (current === target) {

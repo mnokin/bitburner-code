@@ -12,6 +12,7 @@ export async function main(ns) {
   while (true) {
     const budget = ns.getServerMoneyAvailable("home") * MAX_BUDGET_PERCENT;
     const numNodes = ns.hacknet.numNodes();
+    /** @type {{ type: "node" } | { type: "level" | "ram" | "core", index: number } | null} */
     let bestAction = null;
     let lowestCost = Infinity;
 

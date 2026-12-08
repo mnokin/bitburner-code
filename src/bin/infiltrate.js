@@ -187,6 +187,7 @@ const infiltrationGames = [
 		name: "remember all the mines",
 		init: function (screen) {
 			const rows = getEl(screen, "p");
+			/** @type {[number, number] | null} */
 			let gridSize = null;
 			switch (rows.length) {
 				case 9:
@@ -274,6 +275,7 @@ const infiltrationGames = [
 			const keypad = [];
 			/** @type {number[][]} */
 			const targets = [];
+			/** @type {[number, number] | null} */
 			let gridSize = null;
 			switch (rows.length) {
 				case 9:
@@ -704,6 +706,7 @@ function wrapEventListeners() {
 			if ("undefined" === typeof options) {
 				options = false;
 			}
+			/** @type {((...args: any[]) => any) | null} */
 			let handler = null;
 
 			// For this script, we only want to modify "keydown" events.

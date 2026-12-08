@@ -4,14 +4,14 @@ export async function main(ns) {
     ns.ui.openTail();
 
     const windowSize = ns.ui.windowSize();
-    const WIDTH = 660;
-    const HEIGHT = 440;
+    const WIDTH = 520;
+    const HEIGHT = 430;
     const TARGET_WIN_CHANCE = 0.64; // Seuil minimum de chance de victoire pour lancer la guerre
 
     ns.ui.resizeTail(WIDTH, HEIGHT);
     ns.ui.moveTail(windowSize[0] - WIDTH - 20, windowSize[1] - HEIGHT - 20);
     ns.ui.setTailTitle("Gang Manager");
-    ns.ui.setTailFontSize(14);
+    ns.ui.setTailFontSize(13);
 
 
 

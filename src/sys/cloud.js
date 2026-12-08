@@ -1,15 +1,15 @@
 /** @param {NS} ns */
 export async function main(ns) {
     ns.disableLog("ALL");
+    ns.ui.openTail();
 
     const windowSize = ns.ui.windowSize();
-    const  WIDTH = 600;
+    const  WIDTH = 520;
     const  HEIGHT = 140;
     ns.ui.resizeTail(WIDTH, HEIGHT);
-    ns.ui.moveTail(windowSize[0] - WIDTH - 20, windowSize[1] - HEIGHT - 440);
-    ns.ui.setTailTitle("Cloud Auto-Upgrade");
-    ns.ui.setTailFontSize(14);
-    ns.ui.openTail();
+    ns.ui.moveTail(windowSize[0] - WIDTH - 20, windowSize[1] - HEIGHT - 460);
+    ns.ui.setTailTitle("Cloud");
+    ns.ui.setTailFontSize(13);
 
     const initialRam = 8;
     const waitMs = 1000;

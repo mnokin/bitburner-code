@@ -234,7 +234,13 @@ export async function main(ns) {
     for (const opportunity of targets) {
       if (opportunity.server === undefined) continue;
       const target = opportunity.server;
-      const server = ns.getServer(target);
+      const server = {
+        ...ns.getServer(target),
+        moneyMax: ns.getServerMaxMoney(target),
+        minDifficulty: ns.getServerMinSecurityLevel(target),
+        moneyAvailable: ns.getServerMoneyAvailable(target),
+        hackDifficulty: ns.getServerSecurityLevel(target)
+      };
       const maxMoney = server.moneyMax;
       const minSecurity = server.minDifficulty;
       const isPrepped = server.hackDifficulty <= minSecurity + 0.5 && server.moneyAvailable >= maxMoney * 0.99;
@@ -340,16 +346,16 @@ export async function main(ns) {
 
     const totalFreeRam = [...freeRam.values()].reduce((sum, ram) => sum + ram, 0);
     let shareableRam = totalFreeRam - totalRam * BATCH_RAM_RESERVE;
-    const shareServers = [...freeRam.keys()].sort((a, b) => {
-      if (a === "home") return 1;
-      if (b === "home") return -1;
-      return freeRam.get(b) - freeRam.get(a);
+    const shareServers = [...freeRam.entries()].sort(([serverA, ramA], [serverB, ramB]) => {
+      if (serverA === "home") return 1;
+      if (serverB === "home") return -1;
+      return ramB - ramA;
     });
 
     if (shareableRam >= shareWorkerRam) {
-      for (const server of shareServers) {
+      for (const [server, free] of shareServers) {
         if (shareableRam < shareWorkerRam) break;
-        const availableRam = Math.min(freeRam.get(server), shareableRam);
+        const availableRam = Math.min(free, shareableRam);
         const threads = Math.floor((availableRam + 1e-9) / shareWorkerRam);
         if (threads <= 0) continue;
 
@@ -360,7 +366,7 @@ export async function main(ns) {
         }
 
         const usedShareRam = threads * shareWorkerRam;
-        freeRam.set(server, freeRam.get(server) - usedShareRam);
+        freeRam.set(server, free - usedShareRam);
         shareableRam -= usedShareRam;
       }
     }

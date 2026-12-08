@@ -1,6 +1,7 @@
 /** @param {NS} ns */
 export async function main(ns) {
   ns.disableLog("ALL");
+  ns.ui.openTail();
 
   const hasFormulas = ns.fileExists("Formulas.exe", "home");
   const defaultMaxTargets = hasFormulas ? 6 : 5;
@@ -14,12 +15,11 @@ export async function main(ns) {
   const batchTimers = new Map(); // Évite de lancer une préparation pendant un batch actif
   const hackEndTimes = new Map();
 
-  const WIDTH = 800;
-  const HEIGHT = 90 + MAX_TARGETS * 30;
+  const WIDTH = 685;
+  const HEIGHT = 80 + MAX_TARGETS * 30;
 
-  ns.ui.setTailTitle(hasFormulas ? "Batcher HWGW (Formulas)" : "Batcher HWGW");
-  ns.ui.setTailFontSize(14);
-  ns.ui.openTail();
+  ns.ui.setTailTitle("HWGW");
+  ns.ui.setTailFontSize(13);
   ns.ui.resizeTail(WIDTH, HEIGHT);
 
   function getRootedServers() {
@@ -206,7 +206,7 @@ export async function main(ns) {
           continue;
         }
 
-        const serverObj = hasFormulas ? ns.getServer(target) : null;
+        const serverObj = ns.getServer(target);
         const wTime = hasFormulas
           ? ns.formulas.hacking.weakenTime(serverObj, player)
           : ns.getWeakenTime(target);
@@ -236,9 +236,11 @@ export async function main(ns) {
 
       } else {
         // --- PHASE 2 : BATCHING HWGW ---
-        const idealServer = hasFormulas
-          ? { ...ns.getServer(target), moneyAvailable: maxMoney, hackDifficulty: minSec }
-          : null;
+        const idealServer = {
+          ...ns.getServer(target),
+          moneyAvailable: maxMoney,
+          hackDifficulty: minSec
+        };
         const hPercent = hasFormulas
           ? ns.formulas.hacking.hackPercent(idealServer, player)
           : ns.hackAnalyze(target);
@@ -357,7 +359,8 @@ export async function main(ns) {
       .slice(0, 3)
       .map(([script, ram]) => `${script} ${ns.format.ram(ram)}`)
       .join(" | ");
-    ns.print(`RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()} | Share: ${sharePower}`);
+    const modeTag = hasFormulas ? "🧠 Formulas" : "⚙️ Standard";
+    ns.print(`RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()} | Share: ${sharePower} | ${modeTag}`);
     //ns.print(`TOP RAM: ${topRamConsumers || "aucun processus actif"}`);
 
     ns.print(`╭──────────────────┬──────────────────┬──────────────────────┬────────────┬───────────╮`);

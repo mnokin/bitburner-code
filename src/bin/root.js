@@ -20,6 +20,8 @@ export async function main(ns) {
 
   while (queue.length > 0) {
     const current = queue.shift();
+    if (current === undefined) continue;
+
     for (const neighbor of ns.scan(current)) {
       if (!visited.has(neighbor)) {
         visited.add(neighbor);
@@ -61,11 +63,15 @@ export async function main(ns) {
 
 }
 
+/** @param {NS} ns @param {string} start @param {string} target @returns {string[]} */
 function findPath(ns, start, target) {
+  /** @type {string[][]} */
   const queue = [[start]];
   const visited = new Set([start]);
   while (queue.length > 0) {
     const path = queue.shift();
+    if (path === undefined) continue;
+
     const node = path[path.length - 1];
     if (node === target) return path;
     for (const neighbor of ns.scan(node)) {
@@ -75,5 +81,5 @@ function findPath(ns, start, target) {
       }
     }
   }
-  return new Array();
+  return [];
 }

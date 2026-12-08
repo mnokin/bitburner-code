@@ -4,8 +4,28 @@ export async function main(ns) {
   ns.ui.openTail();
   ns.ui.resizeTail(540, 240);
 
-  const OPPONENT = ns.args[0] || "The Black Hand"; // Netburners, Slum Snakes, The Black Hand, Daedalus, etc.
-  const BOARD_SIZE = Number(ns.args[1]) || 7;       // 5, 7, 9 ou 13
+  /** @type {GoOpponent[]} */
+  const opponents = [
+    "No AI", "Netburners", "Slum Snakes", "The Black Hand",
+    "Tetrads", "Daedalus", "Illuminati", "????????????"
+  ];
+  const opponentArg = ns.args[0];
+  const OPPONENT = opponentArg === undefined
+    ? "The Black Hand"
+    : opponents.find(opponent => opponent === opponentArg);
+  if (OPPONENT === undefined) {
+    ns.tprint(`ERREUR : adversaire IPvGO invalide. Choix possibles : ${opponents.join(", ")}`);
+    return;
+  }
+
+  const requestedBoardSize = ns.args[1] === undefined ? 7 : Number(ns.args[1]);
+  /** @type {(5 | 7 | 9 | 13)[]} */
+  const boardSizes = [5, 7, 9, 13];
+  const BOARD_SIZE = boardSizes.find(size => size === requestedBoardSize);
+  if (BOARD_SIZE === undefined) {
+    ns.tprint("ERREUR : taille de plateau IPvGO invalide. Valeurs possibles : 5, 7, 9 ou 13.");
+    return;
+  }
 
   let sessionWins = 0;
   let sessionLosses = 0;

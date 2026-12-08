@@ -233,13 +233,17 @@ const SOLVERS = {
 
   "Shortest Path in a Grid": (data) => {
     const rows = data.length, cols = data[0].length;
+    /** @type {[number, number, string][]} */
     const queue = [[0, 0, ""]];
     const visited = Array.from({ length: rows }, () => new Array(cols).fill(false));
     visited[0][0] = true;
+    /** @type {[number, number, string][]} */
     const dirs = [[-1, 0, "U"], [1, 0, "D"], [0, -1, "L"], [0, 1, "R"]];
 
     while (queue.length > 0) {
-      const [r, c, path] = queue.shift();
+      const current = queue.shift();
+      if (current === undefined) continue;
+      const [r, c, path] = current;
       if (r === rows - 1 && c === cols - 1) return path;
       for (const [dr, dc, move] of dirs) {
         const nr = r + dr, nc = c + dc;
@@ -303,6 +307,7 @@ const SOLVERS = {
 
   "Proper 2-Coloring of a Graph": (data) => {
     const [n, edges] = data;
+    /** @type {number[][]} */
     const adj = Array.from({ length: n }, () => []);
     for (const [u, v] of edges) {
       adj[u].push(v);
@@ -315,6 +320,7 @@ const SOLVERS = {
       const queue = [i];
       while (queue.length > 0) {
         const u = queue.shift();
+        if (u === undefined) continue;
         for (const v of adj[u]) {
           if (colors[v] === -1) {
             colors[v] = 1 - colors[u];
@@ -429,8 +435,11 @@ const SOLVERS = {
   },
 
   "Compression III: LZ Compression": (plain) => {
+    /** @type {(string | null)[][]} */
     let curState = Array.from({ length: 10 }, () => Array(10).fill(null));
-    let newState = Array.from({ length: 10 }, () => Array(10));
+    /** @type {(string | null)[][]} */
+    let newState = Array.from({ length: 10 }, () => Array(10).fill(null));
+    /** @param {(string | null)[][]} state @param {number} i @param {number} j @param {string} str */
     function set(state, i, j, str) {
       const current = state[i][j];
       if (current === null || str.length < current.length) state[i][j] = str;
@@ -464,6 +473,7 @@ const SOLVERS = {
       }
       [curState, newState] = [newState, curState];
     }
+    /** @type {string | null} */
     let result = null;
     for (let len = 1; len <= 9; ++len) {
       let str = curState[0][len];
