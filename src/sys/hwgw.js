@@ -15,7 +15,7 @@ export async function main(ns) {
   const batchTimers = new Map(); // Évite de lancer une préparation pendant un batch actif
   const hackEndTimes = new Map();
 
-  const WIDTH = 685;
+  const WIDTH = 690;
   const HEIGHT = 80 + MAX_TARGETS * 30;
 
   ns.ui.setTailTitle("HWGW");
@@ -363,9 +363,9 @@ export async function main(ns) {
     ns.print(`RAM: ${ns.format.ram(usedRam)} / ${ns.format.ram(totalRam)} (${ramPct}%) | Hack: ${ns.getHackingLevel()} | Share: ${sharePower} | ${modeTag}`);
     //ns.print(`TOP RAM: ${topRamConsumers || "aucun processus actif"}`);
 
-    ns.print(`╭──────────────────┬──────────────────┬──────────────────────┬────────────┬───────────╮`);
-    ns.print(`│ CIBLE            │ ÉTAT             │ DÉTAILS              │ ARGENT     │ SÉCU      │`);
-    ns.print(`├──────────────────┼──────────────────┼──────────────────────┼────────────┼───────────┤`);
+    ns.print(`╭──────────────────┬──────────────────┬──────────────────────┬────────────┬────────────╮`);
+    ns.print(`│ CIBLE            │ ÉTAT             │ DÉTAILS              │ ARGENT     │ SÉCU       │`);
+    ns.print(`├──────────────────┼──────────────────┼──────────────────────┼────────────┼────────────┤`);
 
 
     for (const item of statusDisplay) {
@@ -375,10 +375,10 @@ export async function main(ns) {
       const money = ns.format.number(ns.getServerMoneyAvailable(t), 0);
 
       ns.print(
-        `│ ${t.padEnd(16, " ")} │ ${item.state.padEnd(16, " ")} │ ${item.info.padEnd(20, " ")} │ ${mPct.padStart(3, " ")}% ${money.padStart(4, " ")}€ │ ${sec.padStart(9, " ")} │`
+        `│ ${t.padEnd(16, " ")} │ ${item.state.padEnd(16, " ")} │ ${item.info.padEnd(20, " ")} │ ${mPct.padStart(3, " ")}% ${money.padStart(4, " ")}€ │ ${sec.padStart(10, " ")} │`
       );
     }
-    ns.print(`╰──────────────────┴──────────────────┴──────────────────────┴────────────┴───────────╯`);
+    ns.print(`╰──────────────────┴──────────────────┴──────────────────────┴────────────┴────────────╯`);
 
     // Pause très courte (150ms) pour enchaîner les vagues rapidement !
     await ns.sleep(150);
