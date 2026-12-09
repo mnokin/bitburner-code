@@ -191,7 +191,7 @@ export async function main(ns) {
 
       const prepEnd = prepTimers.get(target) || 0;
       if (now < prepEnd) {
-        statusDisplay.push({ target, state: "PREP (En cours)", info: `${Math.ceil((prepEnd - now) / 1000)}s` });
+        statusDisplay.push({ target, state: "PREP (En cours)", info: `${formatCountdown(prepEnd - now)}` });
         continue;
       }
 
@@ -202,7 +202,7 @@ export async function main(ns) {
         // --- PHASE 1 : PRÉPARATION DU SERVEUR ---
         const batchEnd = batchTimers.get(target) || 0;
         if (now < batchEnd) {
-          statusDisplay.push({ target, state: "BATCH EN COURS", info: `${Math.ceil((batchEnd - now) / 1000)}s` });
+          statusDisplay.push({ target, state: "BATCH EN COURS", info: `${formatCountdown(batchEnd - now)}` });
           continue;
         }
 

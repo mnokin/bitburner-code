@@ -1,8 +1,6 @@
 # Bitburner Code Automation
 
-A collection of Netscript/JavaScript scripts for automating part of the progression in [Bitburner](https://bitburner-official.github.io/).
-
-The project includes automation for exploiting servers, purchasing private servers, programming contracts, Hacknet, RAM sharing, and cloud server management.
+A collection of JavaScript Netscript scripts for automating parts of [Bitburner](https://bitburner-official.github.io/).
 
 ## About AI usage
 
@@ -10,169 +8,130 @@ This project was primarily coded with AI.
 
 ## Quick start
 
-From the Bitburner terminal, run the bootstrap script:
+Synchronize the repository's `src/` directory with Bitburner, then run the bootstrap script:
 
 ```text
-run /js/boot.js
+run /js/boot.js [number_of_targets]
 ```
 
-`boot.js` automatically launches:
+The bootstrap starts:
 
-- `/js/auto-cloud.js`
-- `/js/auto-contracts.js`
-- `/js/mcp.js`
+- `/sys/cloud.js` to purchase and upgrade cloud servers
+- `/sys/contracts.js` to scan and solve coding contracts
+- `/sys/gang.js` to manage a gang, if one is available
+- `/sys/hwgw.js` to prepare and batch hacking targets
 
-To stop a persistent script, use:
+The optional target count is passed to the HWGW manager. Persistent scripts can be stopped with `kill <pid>`; use `ps` to see processes on the current server.
 
-```text
-kill <pid>
-```
-
-The list of active scripts is available with:
-
-```text
-ps
-```
-
-## Main automation
+## Automation
 
 ### HWGW manager
 
 ```text
-run /js/mcp.js [number_of_targets]
+run /sys/hwgw.js [number_of_targets]
 ```
 
-or
-```text
-run /js/auto-hwgw.js [number_of_targets]
-```
+Selects up to the requested number of rooted targets, prepares their money and security, and schedules hack, grow, and weaken workers across available servers. The default is 5 targets, or 6 when `Formulas.exe` is available. The manager also uses spare RAM for share workers between batches.
 
-The manager selects up to `number_of_targets` accessible servers, prepares their money and security levels, then distributes `hack`, `grow`, and `weaken` actions across servers with sufficient RAM. The default value is `5`.
-
-The worker scripts are located in:
-
-- `/js/hwgw/`
-
-### Obtaining root access
+### Cloud servers
 
 ```text
-run /js/auto-root.js
+run /sys/cloud.js
 ```
 
-The script scans the network, opens available ports using the `.exe` files present on `home`, obtains root access, and displays the commands needed to install backdoors on servers associated with factions.
+Automatically buys 8 GB cloud servers until the server limit is reached, then upgrades them progressively to the per-server RAM limit. It waits for funds when needed and exits when all servers are fully upgraded.
 
-### Private servers
+For a fixed 25-server setup:
 
 ```text
-run /js/auto-cloud.js
+run /bin/build.js
 ```
 
-Automatically purchases 8 GB private servers until the server limit is reached, then doubles their RAM progressively up to the maximum. The script exits once every server is fully upgraded and waits when there is not enough cash for the next purchase or upgrade.
+This fills the available server slots up to 25 with 8 GB servers, then upgrades the first 25 servers to 256 GB each (or the highest supported power-of-two RAM below that target). It waits for enough money to complete each purchase or upgrade.
 
-The scripts under `/cloud/` are experimental utilities or utilities for specific cloud server management scenarios:
+### Root access and gang management
 
 ```text
-run /cloud/build.js
-run /cloud/clean.js
-run /cloud/upgrade.js
-run /cloud/info.js
+run /bin/root.js
 ```
+
+Scans the network, uses available port-opening programs to gain root access, and reports when faction servers are ready for a backdoor.
+
+```text
+run /sys/gang.js
+```
+
+Waits for gang membership, then recruits members, manages ascensions and equipment, assigns tasks, and controls territory warfare.
 
 ### Hacknet
 
 ```text
-run /js/auto-hacknet.js
+run /sys/hacknet.js
 ```
 
-Purchases Hacknet nodes and improves their level, RAM, and cores. The maximum budget is limited to 2% of the cash available on `home`.
-
-Current limits:
-
-- 12 nodes
-- Level 100
-- 16 GB of RAM per node
-- 4 cores per node
+Purchases and upgrades Hacknet nodes while limiting each action to 2% of the cash available on `home`. Its current targets are 12 nodes, level 100, 16 GB RAM, and 4 cores per node.
 
 ### RAM sharing
 
-Start:
-
 ```text
-run /js/auto-share.js
+run /js/share-all.js
 ```
 
-Stop:
+Copies and launches the share worker on rooted servers with enough free RAM, including `home` and cloud servers. The launcher exits after deployment; the workers keep sharing. It does not kill other scripts or reserve RAM. To stop a worker, use `ps` on its server and then `kill <pid>`.
 
-```text
-run /js/auto-share.js stop
-```
-
-Start mode uses available RAM on servers with root access, except `home`, while reserving 32 GB on `home`. Stop mode kills only instances of `share.js`.
+The worker `/js/workers/share.js` runs one 10-second share cycle by default. The `share-all.js` launcher passes the `loop` argument to keep its workers running continuously.
 
 ### Coding contracts
 
 ```text
-run /js/auto-contracts.js
+run /sys/contracts.js
 ```
 
-Scans servers every 10 minutes and attempts to solve known contracts with `/js/contracts/solvers.js`. Unsupported types are reported in the terminal.
+Scans servers for coding contracts and attempts supported solutions every 10 minutes. Solver implementations are in `/js/contracts/solvers.js`; unsupported contract types are reported.
 
-### Information
+## Other utilities
 
-Display the money and security information for a server:
+| In-game path | Purpose |
+| --- | --- |
+| `/js/find.js <server>` | Prints a sequence of `connect` commands to reach a server. |
+| `/bin/psall.js` | Summarizes processes and RAM use across rooted servers. |
+| `/js/info.js [server]` | Displays money and security details; defaults to `joesguns`. |
+| `/js/intel.js` | Ranks infiltration locations by reputation reward per level. |
+| `/js/go.js [opponent] [board_size]` | Plays IPvGO; supports board sizes 5, 7, 9, or 13. |
+| `/js/market.js` | Trades stocks using forecast data. Requires TIX API and 4S Market Data TIX API. |
+| `/js/hack-xp.js` | Farms hacking experience on `joesguns`. **Warning:** kills all scripts on every rooted non-home server before deploying its workers. |
+| `/js/upgrade.js` | Previews cloud-server upgrades; pass `confirm` to execute them. |
 
-```text
-run /js/info.js joesguns
-```
+`/js/market-batcher.js` is experimental and requires `/js/hwgw/market-action.js` and `/js/hwgw/share.js` on `home`; those workers are not currently included in this repository.
 
 ## Project structure
 
 ```text
 src/
+├── bin/              # Root access, server setup, process and infiltration utilities
 ├── js/
-│   ├── boot.js             # Automatic entry point
-│   ├── mcp.js              # HWGW action manager
-│   ├── auto-hwgw.js        # Batched HWGW manager
-│   ├── auto-root.js        # Automatic root access
-│   ├── auto-cloud.js       # Private server purchasing
-│   ├── auto-hacknet.js     # Hacknet management
-│   ├── auto-share.js       # RAM sharing deployment
-│   ├── auto-contracts.js   # Periodic contract solver
-│   ├── info.js             # Target information
-│   ├── actions/            # Weaken, grow, and hack workers
-│   ├── hwgw/               # Dedicated batching workers
-│   ├── contracts/          # Contract solvers
-│   └── archives/           # Old experiments
-└── cloud/                  # Cloud management scripts
+│   ├── contracts/    # Coding contract solvers and listings
+│   └── workers/      # Hack, grow, weaken, share, and XP workers
+└── sys/              # Cloud, contracts, gang, Hacknet, and HWGW managers
 ```
-## Note
 
-Paths beginning with `/js/` are absolute Netscript paths; they must match the locations visible from Bitburner, not the repository's local paths.
-
+Paths are relative to `src/`: for example, `src/sys/hwgw.js` appears in Bitburner as `/sys/hwgw.js`.
 
 ## Development
 
-### Prerequisites
-
 - Bitburner
-- [Bitburner VS Code Sync](https://github.com/bitburner-official/bitburner-vscode-sync) or another way to copy the files into Bitburner's `src/` folder
+- [Bitburner VS Code Sync](https://github.com/bitburner-official/bitburner-vscode-sync) or another way to sync `src/`
 - VS Code (recommended)
-- Sync port: `12525` (optional)
-- Synced directory: `src/`
+- Sync port: `12526` (configured in `.vscode/settings.json`)
 
-### Installation
+### Setup
 
-1. Install Bitburner VS Code Sync in VS Code.
+1. Install Bitburner VS Code Sync.
 2. Enable the connection on port `12526` in Bitburner.
-3. Sync the contents of the repository's `src/` folder to Bitburner.
-4. Verify that the scripts are available under `/js/...` and `/cloud/...`.
+3. Sync the repository's `src/` directory.
+4. Verify scripts are available at their paths relative to `src/`, such as `/js/boot.js` and `/sys/hwgw.js`.
 
-The project uses `NetscriptDefinitions.d.ts` and `NetscriptGlobals.d.ts` to provide autocomplete and JavaScript checking in VS Code.
-
-
-VS Code uses `tsconfig.json`, `NetscriptDefinitions.d.ts`, and `NetscriptGlobals.d.ts` to analyze the JavaScript scripts.
-
-To check types, run this at the project root:
+The project uses `NetscriptDefinitions.d.ts` and `NetscriptGlobals.d.ts` for API types and editor support. Run the TypeScript check from the repository root:
 
 ```bash
 npx tsc --noEmit

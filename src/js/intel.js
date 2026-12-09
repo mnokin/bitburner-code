@@ -2,6 +2,8 @@
 export async function main(ns) {
     ns.disableLog("ALL");
     ns.ui.openTail();
+    ns.ui.setTailTitle("Intelligence");
+    ns.ui.setTailFontSize(13);
     ns.ui.resizeTail(780, 500);
 
     const locations = ns.infiltration.getPossibleLocations();

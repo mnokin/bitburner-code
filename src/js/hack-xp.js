@@ -2,11 +2,18 @@
 export async function main(ns) {
     ns.disableLog("ALL");
     ns.ui.openTail();
-    ns.ui.resizeTail(520, 220);
 
+    const WIDTH = 320;
+    const HEIGHT = 135;
     const TARGET = "joesguns";
     const WORKER = "/js/workers/xp.js";
     const WORKER_RAM = ns.getScriptRam(WORKER);
+
+    ns.ui.resizeTail(WIDTH, HEIGHT);
+
+    ns.ui.setTailTitle("Xp Farm: Hack");
+    ns.ui.setTailFontSize(13);
+
 
     if (!ns.fileExists(WORKER, "home")) {
         ns.tprint(`Le script ${WORKER} est introuvable sur home. Veuillez le créer avant de lancer ce script.`);
@@ -56,7 +63,7 @@ export async function main(ns) {
         const xpRate = ns.getTotalScriptExpGain(); // XP gagnée par seconde par tous les scripts
 
         ns.print(`🚀 FARM XP PUR EN COURS SUR : ${TARGET.toUpperCase()}`);
-        ns.print(`🖥️ Serveurs actifs : ${serversUsed} (dont tes Cloud Servers)`);
+        ns.print(`🖥️ Serveurs actifs : ${serversUsed}`);
         ns.print(`🧵 Threads déployés : ${ns.format.number(totalThreads, 0)}`);
         ns.print(`⚡ Vitesse XP       : +${ns.format.number(xpRate, 2)} XP/sec`);
         ns.print(`🎯 Niveau Hacking   : ${player.skills.hacking} / 3000`);

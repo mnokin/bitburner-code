@@ -22,7 +22,7 @@ export async function main(ns) {
 
         ns.clearLog();
         ns.print(`Serveurs     : ${servers.length}/${ns.cloud.getServerLimit()}`);
-        ns.print(`RAM totale   : ${ns.format.ram(totalRam)} / ${ns.format.ram(ramLimit)} max`);
+        ns.print(`RAM totale   : ${ns.format.ram(totalRam)} / ${ns.format.ram(ramLimit*25)} max`);
         ns.print(`Argent dispo : ${ns.format.number(ns.getServerMoneyAvailable("home"), 2)}€`);
         ns.print(`Situation    : ${status}`);
         if (details) ns.print(`Détail       : ${details}`);
