@@ -58,6 +58,10 @@ declare global {
     type NodeStats = _NS.NodeStats;
     type SourceFileLvl = _NS.SourceFileLvl;
     type BladeburnerCurAction = _NS.BladeburnerCurAction;
+    type GangTaskNameEnumType = _NS.GangTaskNameEnumType;
+    type GangTaskName = _NS.GangTaskName;
+    type GangMemberUpgradeNameEnumType = _NS.GangMemberUpgradeNameEnumType;
+    type GangMemberUpgradeName = _NS.GangMemberUpgradeName;
     type GangGenInfo = _NS.GangGenInfo;
     type GangOtherInfoObject = _NS.GangOtherInfoObject;
     type GangTaskStats = _NS.GangTaskStats;
@@ -92,6 +96,7 @@ declare global {
     type BitNodeBooleanOptions = _NS.BitNodeBooleanOptions;
     type Singularity = _NS.Singularity;
     type CompanyPositionInfo = _NS.CompanyPositionInfo;
+    type HacknetServerHashUpgradeEnumType = _NS.HacknetServerHashUpgradeEnumType;
     type HacknetServerHashUpgrade = _NS.HacknetServerHashUpgrade;
     type Hacknet = _NS.Hacknet;
     type BladeburnerActionEnumType = _NS.BladeburnerActionEnumType;
@@ -112,12 +117,14 @@ declare global {
     type BladeburnerActionTypeForSleeve = _NS.BladeburnerActionTypeForSleeve;
     type Bladeburner = _NS.Bladeburner;
     type CodingContract = _NS.CodingContract;
+    type Port = _NS.Port;
     type Cloud = _NS.Cloud;
     type Format = _NS.Format;
     type DarknetResponseCodeType = _NS.DarknetResponseCodeType;
     type DarknetResponseCode = _NS.DarknetResponseCode;
     type DarknetResult = _NS.DarknetResult;
     type CacheResult = _NS.CacheResult;
+    type CacheReward = _NS.CacheReward;
     type DarknetServerDetails = _NS.DarknetServerDetails;
     type HeartbleedOptions = _NS.HeartbleedOptions;
     type DarknetInstability = _NS.DarknetInstability;
@@ -214,6 +221,7 @@ declare global {
     type UserInterfaceTheme = _NS.UserInterfaceTheme;
     type IStyleSettings = _NS.IStyleSettings;
     type GameInfo = _NS.GameInfo;
+    type EditorOptions = _NS.EditorOptions;
     type AutocompleteData = _NS.AutocompleteData;
     type MoneyRequirement = _NS.MoneyRequirement;
     type SkillRequirement = _NS.SkillRequirement;

@@ -365,70 +365,79 @@ const infiltrationGames = [
 	{
 		name: "cut the wires with the following properties",
 		init: function (screen) {
-			let numberHack = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-			const colors = {
-				red: "red",
-				white: "white",
-				blue: "blue",
-				"rgb(255, 193, 7)": "yellow",
-			};
+			/** @type {Record<string, number[]>} */
 			const wireColor = {
 				red: [],
 				white: [],
 				blue: [],
 				yellow: [],
 			};
-			//gather the instructions
-			var instructions = []
-			for (let child of screen.children) instructions.push(child);
-			var wiresData = instructions.pop();
+			const normalizeColor = function (color) {
+				if (!color) {
+					return null;
+				}
+				color = color.trim().toLowerCase();
+				if (color === "red" || color === "rgb(255, 0, 0)" || color === "#ff0000") {
+					return "red";
+				}
+				if (color === "white" || color === "rgb(255, 255, 255)" || color === "#ffffff") {
+					return "white";
+				}
+				if (color === "blue" || color === "rgb(0, 0, 255)" || color === "#0000ff") {
+					return "blue";
+				}
+				if (color === "yellow" || color === "rgb(255, 193, 7)" || color === "#ffc107" || color === "#ff0") {
+					return "yellow";
+				}
+				return null;
+			};
+
+			const instructions = [];
+			for (let child of screen.children) {
+				instructions.push(child);
+			}
+			const wiresData = instructions.pop();
 			instructions.shift();
-			instructions = getLines(instructions);
-			//get the wire information
+
+			const instructionLines = getLines(instructions);
 			const samples = getEl(wiresData, "p");
 			const wires = [];
-			//get the amount of wires
+
 			let wireCount = 0;
 			for (let i = wireCount; i < samples.length; i++) {
-				if (numberHack.includes(samples[i].innerText)) wireCount += 1;
-				else break;
+				const number = (samples[i].innerText || samples[i].textContent || "").trim();
+				if (/^\d+$/.test(number) && parseInt(number, 10) === wireCount + 1) {
+					wireCount += 1;
+				} else {
+					break;
+				}
 			}
-			let index = 0;
-			//get just the first 3 rows of wires.
+
 			for (let i = 0; i < 3; i++) {
-				//for each row
+				const rowStart = wireCount + i * wireCount;
 				for (let j = 0; j < wireCount; j++) {
-					const node = samples[index];
-					const color = colors[node.style.color];
+					const node = samples[rowStart + j];
+					if (!node) {
+						break;
+					}
+					const color = normalizeColor(node.style ? node.style.color : null);
 					if (!color) {
-						index += 1;
 						continue;
 					}
 					wireColor[color].push(j + 1);
-					index += 1;
 				}
 			}
 
-			for (let i = 0; i < instructions.length; i++) {
-				const line = instructions[i].trim().toLowerCase();
-
-				if (!line || line.length < 10) {
-					continue;
+			for (let i = 0; i < instructionLines.length; i++) {
+				const line = instructionLines[i].trim().toLowerCase();
+				const numberMatches = line.matchAll(/cut\s+(?:wire\s+)?(?:number\s*)?(?:wire\s*)?#?(\d+)/g);
+				for (const numberMatch of numberMatches) {
+					wires.push(parseInt(numberMatch[1], 10));
 				}
-				if (-1 !== line.indexOf("cut wire number")) {
-					const parts = line.split(/(number\s*|\.)/);
-					wires.push(parseInt(parts[2]));
-				}
-				if (-1 !== line.indexOf("cut all wires colored")) {
-					const parts = line.split(/(colored\s*|\.)/);
-					const color = parts[2];
 
-					if (!wireColor[color]) {
-						// should never happen.
-						continue;
-					}
-
-					wireColor[color].forEach((num) => wires.push(num));
+				const colorMatches = line.matchAll(/cut\s+(?:all\s+)?wires?\s+colored\s+(red|white|blue|yellow)/g);
+				for (const colorMatch of colorMatches) {
+					wireColor[colorMatch[1]].forEach((num) => wires.push(num));
 				}
 			}
 
@@ -437,13 +446,13 @@ const infiltrationGames = [
 		},
 		play: function (screen) {
 			const wire = state.game.data;
-			//state.game.data.shift();
 			if (!wire) {
 				return;
 			}
 			for (let i = 0; i < wire.length; i++) {
 				pressKey(wire[i].toString());
 			}
+			state.game.data = [];
 		},
 	},
 ];
