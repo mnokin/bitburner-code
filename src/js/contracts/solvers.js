@@ -57,6 +57,51 @@ const SOLVERS = {
     return Math.max(...nums);
   },
 
+  "Largest Rectangle in a Matrix": (data) => {
+    if (!Array.isArray(data) || data.length === 0 || !Array.isArray(data[0]) || data[0].length === 0) {
+      return [[0, 0], [0, 0]];
+    }
+    
+    const rows = data.length;
+    const cols = data[0].length;
+    let largest = 0;
+    let best = [[0, 0], [0, 0]];
+
+    for (let top = 0; top < rows; top++) {
+      for (let bottom = top; bottom < rows; bottom++) {
+        let width = 0;
+        for (let right = 0; right <= cols; right++) {
+          let isFullColumn = true;
+          if (right < cols) {
+            for (let row = top; row <= bottom; row++) {
+              if (data[row][right] !== 0) {
+                isFullColumn = false;
+                break;
+              }
+            }
+          } else {
+            isFullColumn = false;
+          }
+
+          if (isFullColumn) {
+            width++;
+          } else {
+            if (width > 0) {
+              const area = width * (bottom - top + 1);
+              if (area > largest) {
+                largest = area;
+                best = [[top, right - width], [bottom, right - 1]];
+              }
+            }
+            width = 0;
+          }
+        }
+      }
+    }
+
+    return largest > 0 ? best : [[0, 0], [0, 0]];
+  },
+
   "Total Ways to Sum": (data) => {
     const ways = new Array(data + 1).fill(0);
     ways[0] = 1;

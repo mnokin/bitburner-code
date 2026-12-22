@@ -4,7 +4,8 @@ export async function main(ns) {
 
   // Liste des serveurs spéciaux qui débloquent des factions via Backdoor
   const factionServers = new Set(["CSEC", "avmnite-02h", "I.I.I.I", "run4theh111z", "The-Cave"]);
-  const notifiedBackdoors = new Set();
+  const resetInfo = ns.getResetInfo();
+  const hasSingularity = resetInfo.currentNode === 4 || (resetInfo.ownedSF.get(4) ?? 0) > 0;
 
   const portOpeners = [
     { file: "BruteSSH.exe", fn: ns.brutessh },
@@ -43,20 +44,52 @@ export async function main(ns) {
       }
     }
 
-    // 2. Alerte avec chemin copier-coller pour les serveurs de Factions
+    // 2. Installer automatiquement les backdoors des serveurs de Factions
     if (
       factionServers.has(current) &&
       ns.hasRootAccess(current) &&
       !ns.getServer(current).backdoorInstalled &&
-      ns.getHackingLevel() >= ns.getServerRequiredHackingLevel(current) &&
-      !notifiedBackdoors.has(current)
+      ns.getHackingLevel() >= ns.getServerRequiredHackingLevel(current)
     ) {
       const path = findPath(ns, "home", current);
-      // Construit la commande exacte à coller dans le terminal (ex: connect n00dles; connect CSEC; backdoor)
       const connectCmd = path.slice(1).map(s => `connect ${s}`).join("; ") + "; backdoor";
-      ns.tprint(`🚪 [Faction prête : ${current}] Colle ceci dans ton terminal :`);
-      ns.tprint(`   ${connectCmd}`);
-      notifiedBackdoors.add(current);
+
+      if (!hasSingularity) {
+        ns.tprint(`🚪 [Faction prête : ${current}] Backdoor non installée : Singularity nécessite BN4 ou SF4.`);
+        ns.tprint(`   ${connectCmd}`);
+        continue;
+      }
+
+
+      if (ns.singularity.isBusy()) {
+        const work = ns.singularity.getCurrentWork();
+        if (!ns.singularity.stopAction()) {
+          ns.tprint(`⏳ [Faction prête : ${current}] Backdoor non installée : impossible d'interrompre l'action en cours.`);
+          ns.tprint(`   ${connectCmd}`);
+          continue;
+        }
+        ns.tprint(`⏸️ Action ${work?.type ?? "inconnue"} interrompue pour installer la backdoor sur ${current}.`);
+      }
+
+      if (!connectTo(ns, current)) {
+        ns.tprint(`❌ [Backdoor échouée : ${current}] Impossible de s'y connecter via Singularity.`);
+        if (!connectTo(ns, "home")) {
+          ns.tprint(`⚠️ Impossible de revenir à home après le traitement de ${current}.`);
+        }
+        continue;
+      }
+
+      try {
+        await ns.singularity.installBackdoor();
+        ns.tprint(`🚪 [Backdoor installée] ${current}`);
+      } catch (error) {
+        ns.tprint(`❌ [Backdoor échouée : ${current}] ${String(error)}`);
+        ns.tprint(`   Commande manuelle : ${connectCmd}`);
+      } finally {
+        if (!connectTo(ns, "home")) {
+          ns.tprint(`⚠️ Impossible de revenir à home après le traitement de ${current}.`);
+        }
+      }
     }
   }
 
@@ -82,4 +115,16 @@ function findPath(ns, start, target) {
     }
   }
   return [];
+}
+
+/** @param {NS} ns @param {string} target @returns {boolean} */
+function connectTo(ns, target) {
+  const current = ns.singularity.getCurrentServer();
+  const path = findPath(ns, current, target);
+  if (path.length === 0) return false;
+
+  for (const host of path.slice(1)) {
+    if (!ns.singularity.connect(host)) return false;
+  }
+  return true;
 }

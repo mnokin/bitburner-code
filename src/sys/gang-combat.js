@@ -91,7 +91,7 @@ export async function main(ns) {
             } else if (members.length === 12 && myGang.territory < 0.99 && lowestWinChance < TARGET_WIN_CHANCE) {
                 // Tout le gang monte le Power en sécurité (guerre en PAUSE) jusqu'à dépasser 65%
                 chosenTask = "Territory Warfare";
-            } else if (members.length === 12 && myGang.territory < 0.99 && member === members[0]) {
+            } else if (members.length === 12 && myGang.territory < 0.99 && member === members[1]) {
                 // Une fois la guerre lancée, seul Shiro maintient le Power pendant que les 11 autres font du cash
                 chosenTask = "Territory Warfare";
             } else if (hasFormulas) {
@@ -108,6 +108,7 @@ export async function main(ns) {
                     chosenTask = "Human Trafficking";
                 }
             }
+
 
             ns.gang.setMemberTask(member, chosenTask);
 
@@ -139,11 +140,11 @@ export async function main(ns) {
             : `🛡️ PAUSE (Win min: ${(lowestWinChance * 100).toFixed(0)}%)`;
 
         const gangValue = `🏴 GANG : ${myGang.faction}`;
-        const revenuesValue = `💰 Revenus : ${ns.format.number(incomePerSec)}€/s`;
+        const revenuesValue = `💰 Revenus : ${ns.format.number(incomePerSec, 2)}€/s`;
         const territoryValue = `🗺️ Territoire : ${territoryPct}%`;
 
         ns.print(`${gangValue.padEnd(23)} | 👥 Membres : ${members.length}/12 (${modeTag})`);
-        ns.print(`${revenuesValue.padEnd(23)} | ⭐ Respect : ${ns.format.number(myGang.respect)} (+${ns.format.number(respectPerSec)}/s)`);
+        ns.print(`${revenuesValue.padEnd(23)} | ⭐ Respect : ${ns.format.number(myGang.respect, 2)} (+${ns.format.number(respectPerSec, 2)}/s)`);
         ns.print(`${territoryValue.padEnd(23)} | 🚨 Pénalité Wanted : ${penaltyPct}%`);
         ns.print(`⚔️ Guerre : ${warStatus}`);
         ns.print(`╭────────────┬───────────────────────┬─────────┬────────┬────────╮`);
